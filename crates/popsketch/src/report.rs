@@ -555,6 +555,33 @@ fn build(o: &Options, r: &Results) -> Vec<Block> {
         b(count(Status::Error).to_string()),
         t(" unreadable."),
     ]));
+    // #216: the cohort-relative checks need a minimum number of samples; say which were skipped rather than flag nothing silently
+    let skipped: Vec<String> = r
+        .cohort_checks
+        .iter()
+        .filter(|c| c.skipped.is_some())
+        .map(|c| c.describe())
+        .collect();
+    if !skipped.is_empty() {
+        let ran: Vec<&str> = r
+            .cohort_checks
+            .iter()
+            .filter(|c| c.skipped.is_none())
+            .map(|c| c.check)
+            .collect();
+        d.push(tone_block(
+            vec![t(format!(
+                "Cohort-relative checks skipped, so their flags cannot appear: {}. {}",
+                skipped.join("; "),
+                if ran.is_empty() {
+                    "No cohort-relative check ran.".to_string()
+                } else {
+                    format!("Ran: {}.", ran.join(", "))
+                }
+            ))],
+            Tone::Warn,
+        ));
+    }
     let mut by_flag: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     for row in &r.rows {
         for f in row.flags() {

@@ -584,6 +584,9 @@ fn main() -> Result<()> {
                     r.included.len(),
                     out.display()
                 );
+                for c in r.cohort_checks.iter().filter(|c| c.skipped.is_some()) {
+                    eprintln!("{}", c.describe());
+                }
             }
             Ok(())
         }

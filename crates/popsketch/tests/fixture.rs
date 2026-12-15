@@ -265,12 +265,72 @@ fn audit_finds_exactly_the_planted_problems_and_the_structure_is_recovered() {
             && html.contains("group1")
             && html.contains("g0s0")
     );
+    // #216: a cohort of 8 or more runs the size and unrelated-to-cohort checks, and the report does not call them skipped.
+    // (The shoulder check is skipped here, correctly: at about 12x the shoulder window cannot be measured.)
+    for check in ["size check (reads)", "unrelated-to-cohort check"] {
+        assert!(
+            r.cohort_checks
+                .iter()
+                .any(|c| c.check == check && c.skipped.is_none()),
+            "{:?}",
+            r.cohort_checks
+        );
+        assert!(!html.contains(&format!("{check} skipped")));
+    }
     // 8. resume reuses the sketches and gives the same answer
     let mut o2 = opts(&t, "main");
     o2.resume = true;
     let r2 = run(&o2).unwrap();
     assert_eq!(flagged(&r2), t.problems);
     assert_eq!(r2.clusters, r.clusters);
+    cleanup(&t);
+}
+
+/// #216: below 8 samples the size, shoulder and unrelated-to-cohort checks cannot run; the results and the report say so,
+/// with the count and the threshold.
+#[test]
+fn a_small_cohort_reports_which_checks_were_skipped() {
+    let t = build("small");
+    let reads = t.dir.join("reads");
+    let keep: Vec<String> = t
+        .group_of
+        .iter()
+        .filter(|(id, _)| !t.problems.contains(id) && *id != t.swapped)
+        .take(3)
+        .map(|(id, _)| format!("{id}.fastq"))
+        .collect();
+    for e in fs::read_dir(&reads).unwrap() {
+        let p = e.unwrap().path();
+        if !keep.contains(&p.file_name().unwrap().to_string_lossy().to_string()) {
+            fs::remove_file(p).unwrap();
+        }
+    }
+    let mut o = opts(&t, "small");
+    o.labels = None;
+    o.report_format = ReportFormat::Md;
+    let r = run(&o).unwrap();
+    assert_eq!(r.rows.len(), 3);
+    let skipped: Vec<String> = r
+        .cohort_checks
+        .iter()
+        .filter(|c| c.skipped.is_some())
+        .map(|c| c.describe())
+        .collect();
+    for needle in [
+        "size check (reads) skipped: 3 samples with enough coverage, need 8",
+        "abundance shoulder check skipped: ",
+        "unrelated-to-cohort check skipped: 3 unflagged samples, need 8",
+    ] {
+        assert!(
+            skipped.iter().any(|s| s.starts_with(needle)),
+            "{needle:?} not in {skipped:?}"
+        );
+    }
+    let md = fs::read_to_string(t.dir.join("out_small/report.md")).unwrap();
+    assert!(md.contains("Cohort-relative checks skipped"), "{md}");
+    assert!(md.contains("size check (reads) skipped: 3 samples with enough coverage, need 8"));
+    let json = fs::read_to_string(t.dir.join("out_small/popsketch.json")).unwrap();
+    assert!(json.contains("cohort_checks"));
     cleanup(&t);
 }
 
