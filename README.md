@@ -61,7 +61,7 @@ From source (no Homebrew or rustup needed): see [Develop](#develop-no-homebrew-o
 
 ```
 gmg run my_genomes/ --index bfd-reps-2026.10.5-s20000.gmgi -o results/     # a folder (or files) of FASTA / FASTQ
-column -t -s$'\t' results/results.tsv | less -S                              # one row per input; hits in results/hits.tsv
+awk -F'\t' -v OFS='\t' '{for(i=1;i<=NF;i++) if($i=="") $i="-"; print}' results/results.tsv | column -t -s$'\t' | less -S   # one row per input ("-" = empty); hits in results/hits.tsv
 ```
 
 `results/report.html` is the report (open it in a browser); `results.tsv` has one row per input with the calls from phylum to species, confidence, QC flags and status; `run.json` records how the
