@@ -59,10 +59,39 @@ jobs:
           name: wheel-${{ matrix.name }}
           path: crates/gmg-py/dist/*.whl
           if-no-files-found: error
+  # #230: publish only if the golden panel (.github/workflows/golden.yml) already passed on the tagged commit. It is not re-run here:
+  # golden.yml runs on every push to main that touches its paths, so a tag cut from main has a run. For a tag elsewhere (a release
+  # branch), run golden on that tag or branch first. Tags only: a dry run (workflow_dispatch) does not need it.
+  golden-gate:
+    name: golden passed on the tagged commit
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: a successful golden.yml run exists for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sha="$GITHUB_SHA"
+          runs=$(gh run list --workflow golden.yml --commit "$sha" --limit 100 --json conclusion,status,databaseId,event)
+          passed=$(jq -r '[.[] | select(.status == "completed" and .conclusion == "success") | "\(.databaseId) (\(.event))"] | join(", ")' <<<"$runs")
+          if [ -n "$passed" ]; then
+            echo "golden passed on $sha: run(s) $passed"
+            exit 0
+          fi
+          echo "golden.yml runs on $sha:"
+          jq -r 'if length == 0 then "  none" else .[] | "  \(.databaseId) (\(.event)): \(.status) \(.conclusion)" end' <<<"$runs"
+          echo "::error::No successful Golden panel run (golden.yml) on the tagged commit $sha. Run it on the tag: gh workflow run golden.yml --ref $GITHUB_REF_NAME (or Actions -> Golden panel -> Run workflow, pick the tag); when it passes, re-run the failed jobs of this run."
+          exit 1
   publish:
     name: publish to PyPI
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: wheels
+    needs: [wheels, golden-gate]
     runs-on: ubuntu-24.04
     environment:
       name: pypi
