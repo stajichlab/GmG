@@ -59,10 +59,17 @@ jobs:
           name: wheel-${{ matrix.name }}
           path: crates/gmg-py/dist/*.whl
           if-no-files-found: error
+  # #230: the golden panel (.github/workflows/golden.yml) on the tagged commit must pass before PyPI gets the wheels.
+  # Tags only; manual dispatch and TestPyPI do not wait for it.
+  golden:
+    if: startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/golden.yml
+    permissions:
+      contents: read
   publish:
     name: publish to PyPI
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: wheels
+    needs: [wheels, golden]
     runs-on: ubuntu-24.04
     environment:
       name: pypi

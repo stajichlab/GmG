@@ -110,9 +110,17 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  # #230: the golden panel (.github/workflows/golden.yml) on the tagged commit is a release gate. Tags only: a dry run
+  # (workflow_dispatch) does not wait for it. It needs the pinned index from its GitHub release (data/golden/INDEX.txt).
+  golden:
+    if: startsWith(github.ref, 'refs/tags/')
+    uses: ./.github/workflows/golden.yml
+    permissions:
+      contents: read
+
   release:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [binaries, wasm, image]
+    needs: [binaries, wasm, image, golden]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

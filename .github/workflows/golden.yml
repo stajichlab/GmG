@@ -1,12 +1,25 @@
 name: Golden panel
 # #49: 17 real genomes (data/golden/panel.tsv, pinned by SHA-256) must give the pinned calls, flags and ANI (data/golden/expected.tsv) with the
 # pinned published index (data/golden/INDEX.txt), on Linux and macOS: a change of any call fails the job.
+# Also a release gate (#230): release.yml and pypi.yml call this workflow (workflow_call) on a `v*` tag and publish only if it passes.
+# The extra paths are inputs to the binary that live outside crates/: the lockfiles and Cargo.toml (dependency versions), the
+# Dockerfile (the container binary below) and data/thresholds/** (compiled in with include_str!).
 on:
   pull_request:
-    paths: ["crates/**", "data/golden/**", "scripts/golden_check.py", ".github/workflows/golden.yml"]
+    paths:
+      - "crates/**"
+      - "data/golden/**"
+      - "data/thresholds/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "pixi.lock"
+      - "Dockerfile"
+      - "scripts/golden_check.py"
+      - ".github/workflows/golden.yml"
   schedule:
     - cron: "41 5 * * 1"
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
