@@ -131,6 +131,27 @@ class RetryPolicy(Tmp):
         p = self.write("retry.csv", out[1])
         self.assertEqual(man.runs(p), ["SRR1"])
 
+    # the two cases below came from tests/python/test_popsra_retry_list.py, removed as a duplicate of this file (#232)
+    def test_the_retry_manifest_written_with_o_keeps_manifest_order_and_columns(self):
+        m = self.manifest(["R3", "R1", "R2", "R4"])
+        r = self.results([result_line("R1", "ok"), result_line("R2", "transient"), result_line("R4", "verify_failed")])
+        o = os.path.join(self.t, "retry.csv")
+        rc, _, err = self.retry(m, r, "-o", o)
+        self.assertEqual(rc, 0)
+        with open(o) as fh:
+            rows = list(csv.DictReader(fh))
+        self.assertEqual([x["run_accession"] for x in rows], ["R3", "R2", "R4"])  # R3 never ran; R1 is done
+        self.assertEqual(set(rows[0]), {"run_accession", "study"})
+        self.assertIn("done\t1", err)
+        self.assertIn("retry\t3", err)
+
+    def test_a_tab_separated_manifest_gives_a_tab_separated_retry_manifest(self):
+        m = self.write("m.tsv", "run_accession\tstudy\nX\tS0\nY\tS1\n")
+        o = os.path.join(self.t, "r.tsv")
+        self.assertEqual(self.retry(m, self.results([result_line("X", "ok")]), "-o", o)[0], 0)
+        with open(o) as fh:
+            self.assertEqual(fh.read().splitlines(), ["run_accession\tstudy", "Y\tS1"])
+
 
 class Manifest(Tmp):
     def test_a_quoted_comma_does_not_shift_the_columns(self):
