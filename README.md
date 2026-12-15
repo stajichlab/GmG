@@ -112,8 +112,14 @@ it is not usable when there is no call, the input looks non-fungal, or the call 
 
 A checkout lives in `~/projects/GmG` (`gh repo clone stajichlab/GmG`); work is committed here, pushed, then `git pull` there.
 Build with `pixi run build` in that checkout (login node, short compile) and install with `scripts/hpcc/deploy_gmg.sh`
-(versioned binary + symlink swap; never overwrite a running binary). Data and results are under
-`/bigdata/stajichlab/shared/projects/GmG_runs/`.
+(versioned binary + symlink swap; never overwrite a running binary). The existing data and results are under
+`/bigdata/stajichlab/shared/projects/GmG_runs/`. [scripts/hpcc/env.sh](scripts/hpcc/env.sh) reads the run root `GR` (default: that
+folder, which holds the binaries, indexes and reads the job scripts read), the partition `GMG_PARTITION` (default: `stajichlab`) and
+`GMG_REPO` from the environment; set `GR=$HOME/projects/GmG/runs/<what>` for one-off runs. Submit with
+`scripts/hpcc/submit.sh [sbatch options] scripts/hpcc/NN_job.sbatch`, which passes `-p "$GMG_PARTITION"` (and, when `GR` is not
+the shared folder, `-o "$GR/logs/%x.%j.log"`) on the sbatch command line, overriding the scripts' own `#SBATCH -p`/`-o` lines;
+`GMG_SUBMIT_DRYRUN=1` prints the command. `scripts/output_manifest.py` writes a manifest (path, size, SHA-256, plus the binary and
+index used) of per-genome outputs that stay on the cluster, and `--check` re-verifies it.
 
 ## Releases and container
 
