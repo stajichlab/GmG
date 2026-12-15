@@ -230,6 +230,12 @@ pub struct IndexCall {
     pub species: Option<String>,
     /// second taxon and the fraction of hashes it explains, when the index suspects a mixture
     pub mixture: Option<(String, f64)>,
+    /// the classifier's status is `no_match`: no rank could be called against the index
+    pub no_match: bool,
+    /// the classifier flags `not_fungal`: the best hit is a non-fungal decoy of the index, close enough to be a verdict
+    pub not_fungal: bool,
+    /// ANI to the best hit, when there is one
+    pub top_ani: Option<f64>,
 }
 
 #[derive(Clone, Debug)]
@@ -321,6 +327,11 @@ fn screen(ix: &RefIndex, th: &Thresholds, ctx: &RefContext, s: &SampleSketch) ->
         genus: taxon("genus"),
         species: taxon("species"),
         mixture,
+        no_match: rec["status"] == "no_match",
+        not_fungal: rec["qc_flags"]
+            .as_array()
+            .is_some_and(|a| a.iter().any(|f| f == "not_fungal")),
+        top_ani: rec["guess"]["top"]["ani"].as_f64(),
     })
 }
 
@@ -666,6 +677,8 @@ pub fn analyze(o: &Options, a: Analysis) -> Result<Results> {
                 }
             }
             let called: usize = modes.values().sum();
+            let screened = idx_calls.iter().flatten().count();
+            let no_match = idx_calls.iter().flatten().filter(|c| c.no_match).count();
             let top = modes
                 .iter()
                 .max_by_key(|(g, n)| (**n, std::cmp::Reverse(**g)))
@@ -687,6 +700,29 @@ pub fn analyze(o: &Options, a: Analysis) -> Result<Results> {
                         flag(q, "different_organism", format!("the index calls this sample {g}; {tn} of {called} called samples are {tg}"));
                     }
                 }
+                if c.not_fungal {
+                    let what = c
+                        .species
+                        .as_ref()
+                        .or(c.genus.as_ref())
+                        .map_or(String::new(), |t| format!(" ({t})"));
+                    flag(
+                        q,
+                        "not_fungal",
+                        format!("the best index hit is a non-fungal reference{what}"),
+                    );
+                }
+                // no call at any rank: not a cohort-relative check, so it runs at any cohort size (#217); skipped when most samples
+                // have no call either (a cohort of a genus the index lacks), so a whole cohort is not excluded
+                if c.no_match && no_match * 2 <= screened {
+                    let ani = c
+                        .top_ani
+                        .map_or("no hit".to_string(), |a| format!("best-hit ANI {a:.4}"));
+                    flag(q, "no_reference_match", format!("the index calls nothing at any rank ({ani}): another organism, or one the index lacks; {} of {screened} screened samples have a call", screened - no_match));
+                }
+            }
+            if no_match * 2 > screened {
+                warnings.push(format!("{no_match} of {screened} samples have no match in the index; as that is most of them, they were not flagged no_reference_match (is the cohort's genus in the index?)"));
             }
         }
     }
