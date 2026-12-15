@@ -19,7 +19,9 @@ fn genome(acc: &str) -> Option<PathBuf> {
 #[ignore = "needs data/genomes/ (gitignored); run with `pixi run test-oracle-data`"]
 fn matches_sourmash_crate() {
     for acc in ["GCA_000150145.1", "GCA_000002655.1"] {
-        let path = genome(acc).unwrap_or_else(|| panic!("data/genomes/{acc}.fna not present: this test needs the pilot genomes"));
+        let path = genome(acc).unwrap_or_else(|| {
+            panic!("data/genomes/{acc}.fna not present: this test needs the pilot genomes")
+        });
         let mut ours = FracSketch::new(21, 1000, DEFAULT_SEED);
         let mut theirs =
             KmerMinHash::new(1000, 21, HashFunctions::Murmur64Dna, DEFAULT_SEED, false, 0);
