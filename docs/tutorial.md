@@ -31,8 +31,11 @@ enough: not a fungus, a lineage the reference lacks, or too little of a genome) 
 `error_code` and `message` say why).
 
 ```
-column -t -s$'\t' results/results.tsv | less -S
+awk -F'\t' -v OFS='\t' '{for(i=1;i<=NF;i++) if($i=="") $i="-"; print}' results/results.tsv | column -t -s$'\t' | less -S
 ```
+
+The `awk` step writes `-` into empty cells first: `column -t` on its own merges runs of empty tab-separated cells, so in a
+row with blanks (a `no_match` row, for example) the later values slide left under the wrong headers.
 
 One genome without a folder: `gmg guess --index INDEX genome.fa.gz --format table` prints a line such as
 `genome.fa.gz  Agaricus  (genus, ANI 0.9846; species withheld: ANI 0.9846 < 0.9938)`; `--format tsv` and `--format json`
