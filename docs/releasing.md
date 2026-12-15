@@ -6,7 +6,10 @@ Code releases are tags `vX.Y.Z`; reference indexes are separate releases (`index
 
 1. A PR "Prepare vX.Y.Z": the version in `Cargo.toml`, `crates/gmg-py/Cargo.toml` and `crates/gmg-py/pyproject.toml`; the lockfiles (`cargo build`, and `cargo metadata --manifest-path crates/gmg-py/Cargo.toml`); `CHANGELOG.md`
    (a section `## vX.Y.Z (date)`, replacing `## Unreleased`). The three versions must be equal: `pypi.yml` refuses a tag that differs from `pyproject.toml`.
-2. Wait for every check on the PR, then merge it.
+2. Wait for every check on the PR, then merge it. Then wait for the **Golden panel** run that the merge starts on `main` to pass.
+   The GitHub release and the PyPI upload are gated on it (#230): their `golden-gate` job fails unless `golden.yml` already passed on the exact commit the tag points at.
+   A tag on a commit without such a run (a release branch, or a `main` commit that touched none of golden's paths): run it first,
+   `gh workflow run golden.yml --ref vX.Y.Z`, and when it passes re-run the failed jobs of Release and PyPI.
 3. From `main`: `git tag vX.Y.Z && git push origin vX.Y.Z`. This starts:
    * **Release** (`release.yml`): binaries (linux-64, osx-arm64), the wasm package, the image `ghcr.io/stajichlab/gmg:X.Y.Z` and `:latest`, and the GitHub release with its checksums.
      "Run workflow" by hand is a dry run that publishes nothing.
