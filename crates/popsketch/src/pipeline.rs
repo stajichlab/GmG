@@ -10,7 +10,7 @@ use crate::labels::{
 };
 use crate::ordination::{hash_pca, pcoa, Ordination};
 use crate::par::*;
-use crate::qc::{assess, kept_hashes, Flag, QcParams, SampleQc};
+use crate::qc::{assess_with_checks, kept_hashes, CohortCheck, Flag, QcParams, SampleQc};
 use crate::sketch_io::SampleSketch;
 #[cfg(feature = "native")]
 use crate::sketch_io::SketchParams;
@@ -294,6 +294,8 @@ pub struct Results {
     pub dapc: Option<DapcOut>,
     pub warnings: Vec<String>,
     pub advice: Option<Advice>,
+    /// the cohort-relative checks (size, shoulder, unrelated to cohort) that ran or were skipped for too few samples
+    pub cohort_checks: Vec<CohortCheck>,
 }
 
 fn flag(q: &mut SampleQc, code: &'static str, detail: String) {
@@ -642,7 +644,7 @@ pub fn analyze(o: &Options, a: Analysis) -> Result<Results> {
         k: o.ksize,
         ..QcParams::default()
     };
-    let mut qcs = assess(&sketches, o.scaled, &qp);
+    let (mut qcs, mut cohort_checks) = assess_with_checks(&sketches, o.scaled, &qp);
     let mut idx_calls: Vec<Option<IndexCall>> = vec![None; sketches.len()];
     if let Some(ix) = index {
         if ix.ksize != o.ksize || ix.scaled < o.scaled {
@@ -740,7 +742,19 @@ pub fn analyze(o: &Options, a: Analysis) -> Result<Results> {
                 .fold(0.0, f64::max)
         })
         .collect();
-    if unflagged.len() >= QcParams::default().min_cohort {
+    let unrelated_skip = (unflagged.len() < qp.min_cohort).then(|| {
+        format!(
+            "{} unflagged samples, need {}",
+            unflagged.len(),
+            qp.min_cohort
+        )
+    });
+    let run_unrelated = unrelated_skip.is_none();
+    cohort_checks.push(CohortCheck {
+        check: "unrelated-to-cohort check",
+        skipped: unrelated_skip,
+    });
+    if run_unrelated {
         let vals: Vec<f64> = unflagged.iter().map(|&c| nn[c]).collect();
         let (med, spread) = (median(&vals), mad_sd(&vals).max(0.005));
         for c in 0..cand.len() {
@@ -846,6 +860,7 @@ pub fn analyze(o: &Options, a: Analysis) -> Result<Results> {
         pcs_comparison: None,
         dapc: None,
         warnings,
+        cohort_checks,
         advice: None,
     };
     // rows: errors first were pushed in `rows`; add the sketched ones, then order by id
@@ -1594,6 +1609,7 @@ pub fn summary_json(o: &Options, r: &Results) -> Value {
                 "procrustes_top3": c.procrustes_top3, "distance_spearman_top5": c.distance_spearman_top5})),
         }),
         "advice": r.advice.as_ref().map(|a| json!({"fraction_pairs_below_floor": a.frac_pairs_below_floor, "statements": a.statements})),
+        "cohort_checks": r.cohort_checks.iter().map(|c| json!({"check": c.check, "ran": c.skipped.is_none(), "skipped": c.skipped})).collect::<Vec<_>>(),
         "warnings": r.warnings,
     })
 }

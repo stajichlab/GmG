@@ -130,8 +130,36 @@ fn cov_bin(c: f64) -> usize {
         .unwrap_or(COV_BINS.len() - 2)
 }
 
+/// A cohort-relative check that applied to this run, and the reason it was skipped (None: it ran).
+#[derive(Clone, Debug, PartialEq)]
+pub struct CohortCheck {
+    pub check: &'static str,
+    pub skipped: Option<String>,
+}
+
+impl CohortCheck {
+    /// "size (reads) skipped: 3 samples with enough coverage, need 8"
+    pub fn describe(&self) -> String {
+        match &self.skipped {
+            Some(why) => format!("{} skipped: {why}", self.check),
+            None => format!("{} ran", self.check),
+        }
+    }
+}
+
 /// QC every sample against its cohort (reads and assemblies are compared within their own kind).
 pub fn assess(samples: &[SampleSketch], scaled: u32, p: &QcParams) -> Vec<SampleQc> {
+    assess_with_checks(samples, scaled, p).0
+}
+
+/// Like `assess`, also returning which cohort-relative checks ran and which were skipped (too few samples), so the report can
+/// say so instead of silently raising no flag. A check that does not apply (no sample of that kind) is not listed.
+pub fn assess_with_checks(
+    samples: &[SampleSketch],
+    scaled: u32,
+    p: &QcParams,
+) -> (Vec<SampleQc>, Vec<CohortCheck>) {
+    let mut checks: Vec<CohortCheck> = Vec::new();
     let mut out: Vec<SampleQc> = Vec::with_capacity(samples.len());
     let mut shoulder_raw: Vec<Option<(f64, f64)>> = Vec::new();
     let mut deep_no_peak: Vec<bool> = Vec::new();
@@ -227,9 +255,29 @@ pub fn assess(samples: &[SampleSketch], scaled: u32, p: &QcParams) -> Vec<Sample
             })
             .map(|(i, _)| i)
             .collect();
-        if ok.len() < p.min_cohort {
+        if !out.iter().any(|q| q.kind == kind) {
             continue;
         }
+        let check = if kind == "reads" {
+            "size check (reads)"
+        } else {
+            "size check (assemblies)"
+        };
+        if ok.len() < p.min_cohort {
+            checks.push(CohortCheck {
+                check,
+                skipped: Some(format!(
+                    "{} samples with enough coverage, need {}",
+                    ok.len(),
+                    p.min_cohort
+                )),
+            });
+            continue;
+        }
+        checks.push(CohortCheck {
+            check,
+            skipped: None,
+        });
         let sizes: Vec<f64> = ok.iter().map(|&i| out[i].est_mb).collect();
         let med = median(&sizes);
         let floor = p.size_floor * med;
@@ -260,6 +308,17 @@ pub fn assess(samples: &[SampleSketch], scaled: u32, p: &QcParams) -> Vec<Sample
     let cand: Vec<usize> = (0..out.len())
         .filter(|&i| shoulder_raw[i].is_some() && !out[i].has("size_low"))
         .collect();
+    let has_reads = out.iter().any(|q| q.kind == "reads");
+    if has_reads && cand.len() < p.min_cohort {
+        checks.push(CohortCheck {
+            check: "abundance shoulder check",
+            skipped: Some(format!(
+                "{} read samples where the shoulder could be measured (it needs a k-mer coverage of about 12x or more), need {}",
+                cand.len(),
+                p.min_cohort
+            )),
+        });
+    }
     if cand.len() >= p.min_cohort {
         let pts: Vec<(f64, f64)> = cand.iter().map(|&i| shoulder_raw[i].unwrap()).collect();
         // robust line s ~ a + b h: median of pairwise slopes (all pairs up to PAIRS_ALL points, otherwise PAIRS_SAMPLED random
@@ -304,6 +363,15 @@ pub fn assess(samples: &[SampleSketch], scaled: u32, p: &QcParams) -> Vec<Sample
             }
         }
         let assessed = zs.iter().flatten().count();
+        checks.push(CohortCheck {
+            check: "abundance shoulder check",
+            skipped: (assessed == 0).then(|| {
+                format!(
+                    "no coverage bin holds {} samples (the shoulder is compared within coverage bins)",
+                    p.min_cohort
+                )
+            }),
+        });
         let hits = zs.iter().flatten().filter(|&&z| z > p.spectrum_z).count();
         // many samples with a shoulder means heterozygosity or varying ploidy, not contamination: note it, do not exclude
         let widespread = hits > 3 && hits as f64 > 0.02 * assessed as f64;
@@ -329,7 +397,7 @@ pub fn assess(samples: &[SampleSketch], scaled: u32, p: &QcParams) -> Vec<Sample
             }
         }
     }
-    out
+    (out, checks)
 }
 
 /// The hashes of a sample kept after its abundance cutoff.
@@ -617,6 +685,34 @@ mod tests {
         assert!(assess(&s2, 200, &QcParams::default())
             .iter()
             .all(|x| x.size_z.is_none()));
+    }
+
+    /// #216: a small cohort says which checks were skipped and why; a cohort of 8 or more runs them and says nothing is skipped.
+    #[test]
+    fn skipped_cohort_checks_are_reported_with_the_threshold() {
+        let small: Vec<SampleSketch> = (0..3)
+            .map(|i| fake(&format!("c{i}"), 20_000, 30.0, None, 40_000, i))
+            .collect();
+        let (_, checks) = assess_with_checks(&small, 200, &QcParams::default());
+        let text: Vec<String> = checks.iter().map(|c| c.describe()).collect();
+        assert!(
+            text.contains(
+                &"size check (reads) skipped: 3 samples with enough coverage, need 8".to_string()
+            ),
+            "{text:?}"
+        );
+        assert!(
+            text.iter()
+                .any(|t| t.starts_with("abundance shoulder check skipped: 3 ")),
+            "{text:?}"
+        );
+        // no assemblies: no assembly size check is listed
+        assert!(!text.iter().any(|t| t.contains("assemblies")), "{text:?}");
+
+        let (_, checks) = assess_with_checks(&cohort(), 200, &QcParams::default());
+        assert!(checks.iter().all(|c| c.skipped.is_none()), "{checks:?}");
+        assert!(checks.iter().any(|c| c.check == "size check (reads)"));
+        assert!(checks.iter().any(|c| c.check == "abundance shoulder check"));
     }
 
     #[test]
