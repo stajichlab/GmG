@@ -40,6 +40,9 @@ shasum -a 256 -c gmg-$V-$P.tar.gz.sha256     # on Linux: sha256sum -c
 tar xzf gmg-$V-$P.tar.gz && ./gmg-$V-$P/gmg --version
 ```
 
+The release tarball and the container have `gmg` only. `popsketch` ([below](#a-set-of-read-files-popsketch)) is not in either:
+build it from a checkout with `pixi run cargo build --release -p popsketch` (writes `target/release/popsketch`; `pixi run build` builds `gmg` only).
+
 **Container** (no install; `:X.Y.Z` pins a release, `:latest` is the newest release, `:edge` is the tip of `main`):
 
 ```
@@ -71,6 +74,7 @@ In the browser: [docs/web.md](docs/web.md). Example genomes to try: [examples/](
 ## A set of read files: `popsketch`
 
 `popsketch run reads/ -o out/ --labels labels.tsv` sketches every sample (R1/R2 merged), audits the set against itself (samples that are another organism, low coverage, a second genome mixed in, half the content missing, a label the data contradict), and for the samples that pass writes a PCA, clusters, a first-pass tree and an HTML report. It shows coarse structure, not a phylogeny, and it states where the data stop being informative. See [docs/popsketch.md](docs/popsketch.md) and the [tutorial](docs/popsketch-tutorial.md) (`popsketch demo` writes a small example); the design and its evidence are in [docs/popstruct-plan.md](docs/popstruct-plan.md).
+`popsketch` is not in the release tarball or the container; build it from source with `pixi run cargo build --release -p popsketch`.
 
 ## Develop (no Homebrew or rustup needed)
 
