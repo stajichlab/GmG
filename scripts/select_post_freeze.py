@@ -2,11 +2,15 @@
 """All NCBI fungal assemblies released after the BFD freeze that are not in BFD, at every quality level (no N50/size filter).
 
 usage: select_post_freeze.py DATA_DIR OUT_META.tsv [RELEASED_AFTER=2025-05-01]
-  DATA_DIR has fungi_all.tsv (datasets + dataformat), bfd_meta.tsv and rankedlineage.dmp (see scripts/select_external.py).
+  DATA_DIR has fungi_all.tsv (datasets + dataformat), bfd_meta.tsv, rankedlineage.dmp and optionally nodes.dmp
+  (see scripts/select_external.py and scripts/rankedlineage.py).
 Truth lineage comes from the NCBI taxonomy (rankedlineage.dmp). Columns species_in_bfd / genus_in_bfd tell known from novel taxa;
 level, n50, total_len, release allow accuracy to be broken down by assembly quality.
 """
-import sys, collections
+import sys, os, collections
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from rankedlineage import load_lineage  # noqa: E402
 
 d, out = sys.argv[1], sys.argv[2]
 after = sys.argv[3] if len(sys.argv) > 3 else "2025-05-01"
@@ -14,11 +18,10 @@ bfd = [l.split("\t") for l in open(f"{d}/bfd_meta.tsv").read().splitlines()[1:]]
 bfd_nums = {r[0].split("_")[1].split(".")[0] for r in bfd}
 bfd_species = {r[7] for r in bfd if r[7]}
 bfd_genera = {r[6] for r in bfd if r[6]}
-lin = {}
-with open(f"{d}/rankedlineage.dmp") as fh:
-    for line in fh:
-        f = [x.strip() for x in line.rstrip("\n").split("\t|")]
-        lin[f[0]] = dict(species=f[2], genus=f[3], family=f[4], order=f[5], cls=f[6], phylum=f[7])
+# species/genus of species- and genus-rank taxids come from tax_name (issue #221); see scripts/rankedlineage.py
+lin_stats = collections.Counter()
+lin = load_lineage(d, lin_stats)
+print("lineage:", "nodes.dmp ranks" if os.path.exists(f"{d}/nodes.dmp") else "no nodes.dmp, species-rank fallback", dict(lin_stats))
 rows = [l.split("\t") for l in open(f"{d}/fungi_all.tsv").read().splitlines()[1:]]
 keep, skipped = [], collections.Counter()
 for r in rows:

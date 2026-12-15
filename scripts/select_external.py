@@ -2,12 +2,15 @@
 """Pick fungal assemblies that are NOT in BFD (by accession number) for held-out testing.
 
 usage: select_external.py DATA_DIR N_PER_PHYLUM_JSON OUT_PREFIX
-  DATA_DIR has fungi_all.tsv (datasets+dataformat), bfd_meta.tsv, rankedlineage.dmp
+  DATA_DIR has fungi_all.tsv (datasets+dataformat), bfd_meta.tsv, rankedlineage.dmp, optionally nodes.dmp (exact ranks)
   Lineage comes from the NCBI taxonomy (rankedlineage.dmp), like BFD's own columns.
 Quality filter: N50 >= 20 kb, 5-150 Mb. Released on/after 2025-05-01 preferred; older non-BFD genomes fill up quotas.
 Adds columns species_in_bfd / genus_in_bfd so the benchmark can tell "known species" from "novel species".
 """
-import sys, random, json, collections
+import sys, os, random, json, collections
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from rankedlineage import load_lineage  # noqa: E402
 
 d, quota, out = sys.argv[1], json.loads(sys.argv[2]), sys.argv[3]
 bfd = [l.split("\t") for l in open(f"{d}/bfd_meta.tsv").read().splitlines()[1:]]
@@ -15,12 +18,10 @@ bfd_nums = {r[0].split("_")[1].split(".")[0] for r in bfd}
 bfd_species = {r[7] for r in bfd if r[7]}
 bfd_genera = {r[6] for r in bfd if r[6]}
 
-lin = {}
-with open(f"{d}/rankedlineage.dmp") as fh:
-    for line in fh:
-        f = [x.strip() for x in line.rstrip("\n").split("\t|")]
-        # tax_id name species genus family order class phylum kingdom superkingdom
-        lin[f[0]] = dict(species=f[2], genus=f[3], family=f[4], order=f[5], cls=f[6], phylum=f[7])
+# species/genus of species- and genus-rank taxids come from tax_name (issue #221); see scripts/rankedlineage.py
+lin_stats = collections.Counter()
+lin = load_lineage(d, lin_stats)
+print("lineage:", "nodes.dmp ranks" if os.path.exists(f"{d}/nodes.dmp") else "no nodes.dmp, species-rank fallback", dict(lin_stats))
 
 rows = [l.split("\t") for l in open(f"{d}/fungi_all.tsv").read().splitlines()[1:]]
 cand = []
