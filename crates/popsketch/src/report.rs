@@ -1019,31 +1019,36 @@ fn build(o: &Options, r: &Results) -> Vec<Block> {
                     color: color_of(i),
                     shape: shape(i),
                     title: format!(
-                        "{} (label {}, assigned {})",
+                        "{} (label {}, assigned {}, leave-one-out {})",
                         names[i],
                         dp.labels[i].as_deref().unwrap_or("none"),
                         dp.dapc.assigned[i]
+                            .map_or("n/a".to_string(), |g| dp.dapc.groups[g].clone()),
+                        dp.dapc.assigned_loo[i]
                             .map_or("n/a".to_string(), |g| dp.dapc.groups[g].clone())
                     ),
                 })
                 .collect();
             d.push(Block::H(3, format!("DAPC on the labels of {}", dp.column)));
+            let off = |a: Option<usize>, i: usize| {
+                a.is_some() && dp.labels[i].as_deref() != a.map(|g| dp.dapc.groups[g].as_str())
+            };
+            // listed: nearest to another group by either assignment
             let elsewhere: Vec<usize> = (0..n)
-                .filter(|&i| {
-                    dp.dapc.assigned[i].is_some()
-                        && dp.labels[i].as_deref()
-                            != dp.dapc.assigned[i].map(|g| dp.dapc.groups[g].as_str())
-                })
+                .filter(|&i| off(dp.dapc.assigned[i], i) || off(dp.dapc.assigned_loo[i], i))
                 .collect();
+            let n_loo_off = (0..n).filter(|&i| off(dp.dapc.assigned_loo[i], i)).count();
             d.push(Block::P(
                 vec![t(format!(
-                    "Discriminant analysis of the first {} PCs with the groups of this label column that form coherent clusters in the sketches: {} axes{}. {:.1}% of the samples in those groups are nearest to their own group's centroid; {} are nearest to another group{}",
+                    "Discriminant analysis of the first {} PCs with the groups of this label column that form coherent clusters in the sketches: {} axes{}. Leave-one-out (each sample assigned by a fit without it): {:.1}% of the samples in those groups are nearest to their own group's centroid and {} are nearest to another group. Resubstitution (each sample assigned by the fit that included it, optimistic): {:.1}%. {}{}",
                     dp.dapc.n_pcs,
                     axes,
                     if axes == 1 { " (the second axis of the plot is jitter)" } else { "" },
+                    dp.dapc.accuracy_loo * 100.0,
+                    n_loo_off,
                     dp.dapc.accuracy * 100.0,
-                    elsewhere.len(),
-                    if elsewhere.is_empty() { "." } else { " (a second hint, next to the ANI-based conflict check, that the label may be wrong):" }
+                    dp.dapc.warnings.iter().map(|w| format!("{w}. ")).collect::<String>(),
+                    if elsewhere.is_empty() { "" } else { "Samples nearest to another group by either assignment (a second hint, next to the ANI-based conflict check, from the same sketches and labels, that the label may be wrong):" }
                 ))],
                 Tone::Note,
             ));
@@ -1066,11 +1071,18 @@ fn build(o: &Options, r: &Results) -> Vec<Block> {
                             vec![t(dp.labels[i].clone().unwrap_or_default())],
                             vec![b(dp.dapc.assigned[i]
                                 .map_or(String::new(), |g| dp.dapc.groups[g].clone()))],
+                            vec![b(dp.dapc.assigned_loo[i]
+                                .map_or(String::new(), |g| dp.dapc.groups[g].clone()))],
                         ]
                     })
                     .collect();
                 d.push(Block::Table(
-                    vec!["sample", "label", "nearest group in discriminant space"],
+                    vec![
+                        "sample",
+                        "label",
+                        "nearest group (resubstitution)",
+                        "nearest group (leave-one-out)",
+                    ],
                     rows,
                 ));
             }

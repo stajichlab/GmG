@@ -1,8 +1,20 @@
 //! DAPC: discriminant analysis of principal components. Linear discriminant analysis on the leading PCs of the hash-presence PCA,
 //! with the groups of the primary label column. The discriminant axes are the directions that best separate the labelled groups
 //! relative to the spread inside them; every sample (labelled or not) gets a score on each axis, and each labelled sample is
-//! assigned to the group whose centroid is nearest in discriminant space. Samples assigned to a group other than their own label
-//! are a second, independent hint (next to the ANI-based conflict check) that a label may be wrong.
+//! assigned to the group whose centroid is nearest in discriminant space.
+//!
+//! Two assignments are made for each labelled sample:
+//! - **resubstitution** (`assigned`, `accuracy`): from the fit that used every labelled sample, including the one being assigned.
+//!   This is optimistic: a sample helped place the axes and its group's centroid, so with many PCs and small groups it can land
+//!   in its own group only because it shaped the fit.
+//! - **leave-one-out** (`assigned_loo`, `accuracy_loo`): from a fit without that sample (same PCs, same groups); the sample is then
+//!   projected on those axes and assigned to the nearest centroid. This is the honest estimate of how well the groups separate.
+//!
+//! Samples assigned to a group other than their own label are a second hint, next to the ANI-based conflict check, that a label
+//! may be wrong. It is not independent of that check: both use the same sketches and the same labels.
+//!
+//! PC count: the fit needs more labelled samples than PCs + groups (the PC count is reduced to fit). A discriminant analysis with
+//! more PCs than samples in a group overfits that group, so `warnings` notes every group smaller than the number of PCs used.
 
 use crate::ordination::jacobi_eigen;
 
@@ -16,36 +28,56 @@ pub struct Dapc {
     pub scores: Vec<Vec<f64>>,
     /// eigenvalue (between / within variance ratio) of each axis
     pub eigenvalues: Vec<f64>,
-    /// for each labelled sample, the group whose centroid is nearest in discriminant space
+    /// resubstitution: for each labelled sample, the group whose centroid is nearest in discriminant space, from the fit that
+    /// included the sample
     pub assigned: Vec<Option<usize>>,
-    /// fraction of labelled samples assigned to their own group
+    /// resubstitution accuracy: fraction of labelled samples assigned to their own group by the fit that included them (optimistic)
     pub accuracy: f64,
+    /// leave-one-out: for each labelled sample, the nearest group in the discriminant space fitted without it (None: unlabelled,
+    /// or the fit without it failed)
+    pub assigned_loo: Vec<Option<usize>>,
+    /// leave-one-out accuracy: fraction of the samples with a leave-one-out assignment that are assigned to their own group
+    pub accuracy_loo: f64,
+    /// size of each group (labelled samples), same order as `groups`
+    pub group_sizes: Vec<usize>,
+    /// warnings about the PC count relative to the group sizes
+    pub warnings: Vec<String>,
 }
 
-/// `pcs`: one row per sample. `group`: index into `names` for each sample (None: unlabelled). Groups with fewer than 2 samples
-/// are ignored; returns None with fewer than 2 usable groups or too few samples for the number of PCs.
-pub fn dapc(pcs: &[Vec<f64>], group: &[Option<usize>], names: &[String]) -> Option<Dapc> {
-    let n = pcs.len();
-    let p_all = pcs.first()?.len();
-    let mut count = vec![0usize; names.len()];
-    for g in group.iter().flatten() {
-        count[*g] += 1;
+/// One discriminant fit: axes in PC space, the centre they are applied around, and the group centroids on them.
+struct Fit {
+    mu_all: Vec<f64>,
+    vs: Vec<Vec<f64>>,
+    evals: Vec<f64>,
+    cen: Vec<Vec<f64>>,
+}
+
+impl Fit {
+    fn project(&self, x: &[f64]) -> Vec<f64> {
+        let p = self.mu_all.len();
+        self.vs
+            .iter()
+            .map(|v| (0..p).map(|c| (x[c] - self.mu_all[c]) * v[c]).sum())
+            .collect()
     }
-    let usable: Vec<usize> = (0..names.len()).filter(|&g| count[g] >= 2).collect();
-    if usable.len() < 2 {
-        return None;
+
+    fn nearest(&self, score: &[f64]) -> usize {
+        let d = |g: usize| -> f64 {
+            score
+                .iter()
+                .zip(&self.cen[g])
+                .map(|(s, c)| (s - c).powi(2))
+                .sum()
+        };
+        (0..self.cen.len())
+            .min_by(|&x, &y| d(x).partial_cmp(&d(y)).unwrap())
+            .unwrap()
     }
-    let remap: Vec<Option<usize>> = (0..names.len())
-        .map(|g| usable.iter().position(|&u| u == g))
-        .collect();
-    let lab: Vec<Option<usize>> = group.iter().map(|g| g.and_then(|g| remap[g])).collect();
+}
+
+/// Fit LDA on the first `p` PCs of the samples with `lab` = Some (group index < `ng`); every group must have a sample.
+fn fit(pcs: &[Vec<f64>], lab: &[Option<usize>], ng: usize, p: usize) -> Option<Fit> {
     let m = lab.iter().flatten().count();
-    let ng = usable.len();
-    // the within-group scatter needs more samples than PCs
-    let p = p_all.min(m.saturating_sub(ng + 1));
-    if p < 2 {
-        return None;
-    }
     let mu_all: Vec<f64> = (0..p)
         .map(|c| {
             lab.iter()
@@ -65,6 +97,9 @@ pub fn dapc(pcs: &[Vec<f64>], group: &[Option<usize>], names: &[String]) -> Opti
                 mu_g[*g][c] += pcs[i][c];
             }
         }
+    }
+    if n_g.contains(&0.0) {
+        return None;
     }
     for g in 0..ng {
         mu_g[g].iter_mut().for_each(|v| *v /= n_g[g]);
@@ -152,45 +187,101 @@ pub fn dapc(pcs: &[Vec<f64>], group: &[Option<usize>], names: &[String]) -> Opti
     let (evals, evecs) = jacobi_eigen(&mm, p);
     let axes = (ng - 1).min(p);
     let vs: Vec<Vec<f64>> = (0..axes).map(|a| solve_lt(&evecs[a])).collect();
-    let scores: Vec<Vec<f64>> = (0..n)
-        .map(|i| {
-            vs.iter()
-                .map(|v| (0..p).map(|c| (pcs[i][c] - mu_all[c]) * v[c]).sum())
-                .collect()
-        })
-        .collect();
-    // centroids in discriminant space, then nearest-centroid assignment
-    let mut cen = vec![vec![0.0; axes]; ng];
-    for (i, lg) in lab.iter().enumerate() {
-        if let Some(g) = lg {
-            for a in 0..axes {
-                cen[*g][a] += scores[i][a] / n_g[*g];
-            }
-        }
+    let mut f = Fit {
+        mu_all,
+        vs,
+        evals: evals[..axes].to_vec(),
+        cen: Vec::new(),
+    };
+    // centroid of a group in discriminant space = projection of its PC-space mean (the projection is linear)
+    f.cen = mu_g.iter().map(|mu| f.project(mu)).collect();
+    Some(f)
+}
+
+/// `pcs`: one row per sample. `group`: index into `names` for each sample (None: unlabelled). Groups with fewer than 2 samples
+/// are ignored; returns None with fewer than 2 usable groups or too few samples for the number of PCs.
+pub fn dapc(pcs: &[Vec<f64>], group: &[Option<usize>], names: &[String]) -> Option<Dapc> {
+    let n = pcs.len();
+    let p_all = pcs.first()?.len();
+    let mut count = vec![0usize; names.len()];
+    for g in group.iter().flatten() {
+        count[*g] += 1;
     }
+    let usable: Vec<usize> = (0..names.len()).filter(|&g| count[g] >= 2).collect();
+    if usable.len() < 2 {
+        return None;
+    }
+    let remap: Vec<Option<usize>> = (0..names.len())
+        .map(|g| usable.iter().position(|&u| u == g))
+        .collect();
+    let lab: Vec<Option<usize>> = group.iter().map(|g| g.and_then(|g| remap[g])).collect();
+    let m = lab.iter().flatten().count();
+    let ng = usable.len();
+    // the within-group scatter needs more samples than PCs
+    let p = p_all.min(m.saturating_sub(ng + 1));
+    if p < 2 {
+        return None;
+    }
+    let full = fit(pcs, &lab, ng, p)?;
+    let scores: Vec<Vec<f64>> = (0..n).map(|i| full.project(&pcs[i][..p])).collect();
     let assigned: Vec<Option<usize>> = (0..n)
-        .map(|i| {
-            lab[i].map(|_| {
-                (0..ng)
-                    .min_by(|&x, &y| {
-                        let dx: f64 = (0..axes).map(|a| (scores[i][a] - cen[x][a]).powi(2)).sum();
-                        let dy: f64 = (0..axes).map(|a| (scores[i][a] - cen[y][a]).powi(2)).sum();
-                        dx.partial_cmp(&dy).unwrap()
-                    })
-                    .unwrap()
-            })
-        })
+        .map(|i| lab[i].map(|_| full.nearest(&scores[i])))
         .collect();
     let right = (0..n)
         .filter(|&i| lab[i].is_some() && assigned[i] == lab[i])
         .count();
+    // leave-one-out: refit without each labelled sample, then project it on those axes
+    let mut held = lab.clone();
+    let assigned_loo: Vec<Option<usize>> = (0..n)
+        .map(|i| {
+            lab[i]?;
+            held[i] = None;
+            let a = fit(pcs, &held, ng, p).map(|f| f.nearest(&f.project(&pcs[i][..p])));
+            held[i] = lab[i];
+            a
+        })
+        .collect();
+    let n_loo = assigned_loo.iter().flatten().count();
+    let right_loo = (0..n)
+        .filter(|&i| assigned_loo[i].is_some() && assigned_loo[i] == lab[i])
+        .count();
+    let group_sizes: Vec<usize> = usable.iter().map(|&g| count[g]).collect();
+    let groups: Vec<String> = usable.iter().map(|&g| names[g].clone()).collect();
+    let mut warnings = Vec::new();
+    let small: Vec<String> = groups
+        .iter()
+        .zip(&group_sizes)
+        .filter(|(_, &k)| k < p)
+        .map(|(g, k)| format!("{g} ({k})"))
+        .collect();
+    if !small.is_empty() {
+        warnings.push(format!(
+            "DAPC used {p} PCs but {} of {ng} groups have fewer samples than that: {}. The fit can separate such groups by chance, so the resubstitution accuracy is optimistic; read the leave-one-out accuracy, or lower --dapc-pcs",
+            small.len(),
+            small.join(", ")
+        ));
+    }
+    if n_loo < m {
+        warnings.push(format!(
+            "DAPC leave-one-out: the fit without the sample failed for {} of {m} labelled samples; they have no leave-one-out assignment",
+            m - n_loo
+        ));
+    }
     Some(Dapc {
         n_pcs: p,
-        groups: usable.iter().map(|&g| names[g].clone()).collect(),
+        groups,
         scores,
-        eigenvalues: evals[..axes].to_vec(),
+        eigenvalues: full.evals,
         assigned,
         accuracy: right as f64 / m as f64,
+        assigned_loo,
+        accuracy_loo: if n_loo > 0 {
+            right_loo as f64 / n_loo as f64
+        } else {
+            f64::NAN
+        },
+        group_sizes,
+        warnings,
     })
 }
 
@@ -241,6 +332,15 @@ mod tests {
             d.eigenvalues
         );
         assert!((d.accuracy - 1.0).abs() < 1e-12, "accuracy {}", d.accuracy);
+        // well-separated groups of 15 with 8 PCs: leave-one-out is close (one borderline sample of 45 moves), never above
+        // resubstitution here, and there is no PC-count warning
+        assert!(
+            d.accuracy_loo >= 0.95 && d.accuracy_loo <= d.accuracy,
+            "loo {}",
+            d.accuracy_loo
+        );
+        assert_eq!(d.group_sizes, vec![15, 15, 15]);
+        assert!(d.warnings.is_empty(), "{:?}", d.warnings);
         // LDA is optimal: the Fisher ratio of the first axis beats that of any single original axis
         let fisher = |vals: Vec<f64>| -> f64 {
             let gm: Vec<f64> = (0..3)
@@ -266,6 +366,56 @@ mod tests {
         assert_eq!(d.assigned[3], Some(0));
         let wrong: Vec<usize> = (0..x.len()).filter(|&i| d.assigned[i] != g[i]).collect();
         assert_eq!(wrong, vec![3], "{wrong:?}");
+        assert_eq!(d.assigned_loo[3], Some(0));
+    }
+
+    /// two groups with the same distribution (no real difference) in `dims` dimensions
+    fn noise(
+        per: usize,
+        dims: usize,
+        seed: u64,
+    ) -> (Vec<Vec<f64>>, Vec<Option<usize>>, Vec<String>) {
+        let mut r = Rng(seed);
+        let x: Vec<Vec<f64>> = (0..2 * per)
+            .map(|_| (0..dims).map(|_| r.gauss()).collect())
+            .collect();
+        let g = (0..2 * per).map(|i| Some(i / per)).collect();
+        (x, g, vec!["A".into(), "B".into()])
+    }
+
+    #[test]
+    fn resubstitution_is_optimistic_and_leave_one_out_is_not() {
+        // 2 groups of 10 with no real difference, 16 PCs: the fit separates them by chance, so every sample lands in its own
+        // group when it helped place the axes, but not when it is left out
+        let (x, g, names) = noise(10, 16, 7);
+        let d = dapc(&x, &g, &names).unwrap();
+        assert_eq!(d.n_pcs, 16);
+        assert!(d.accuracy >= 0.95, "resubstitution {}", d.accuracy);
+        assert!(
+            d.accuracy_loo <= 0.7 && d.accuracy - d.accuracy_loo >= 0.3,
+            "resubstitution {} loo {}",
+            d.accuracy,
+            d.accuracy_loo
+        );
+        // a sample that fits its own group only because it shaped the axes
+        let shaped = (0..x.len()).find(|&i| d.assigned[i] == g[i] && d.assigned_loo[i] != g[i]);
+        assert!(shaped.is_some());
+        assert!(d.assigned_loo.iter().all(|a| a.is_some()));
+    }
+
+    #[test]
+    fn warns_when_groups_are_smaller_than_the_pc_count() {
+        // separated groups of 6 (two well apart in the first two dims), 8 PCs available: 18 - 3 - 1 = 14 >= 8, so 8 are used
+        let (x, g, names) = data(6);
+        let d = dapc(&x, &g, &names).unwrap();
+        assert_eq!(d.n_pcs, 8);
+        assert_eq!(d.warnings.len(), 1, "{:?}", d.warnings);
+        let w = &d.warnings[0];
+        assert!(w.contains("8 PCs") && w.contains("3 of 3 groups"), "{w}");
+        assert!(w.contains("A (6)") && w.contains("leave-one-out"), "{w}");
+        // with only 2 PCs no group is smaller than the PC count
+        let x2: Vec<Vec<f64>> = x.iter().map(|r| r[..2].to_vec()).collect();
+        assert!(dapc(&x2, &g, &names).unwrap().warnings.is_empty());
     }
 
     #[test]
