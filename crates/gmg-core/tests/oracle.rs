@@ -1,5 +1,7 @@
 //! gmg-core must produce exactly the hashes of the `sourmash` crate (k=21, scaled=1000).
-//! Uses the pilot genomes in `data/genomes/`; skipped if they are not present.
+//! `synthetic_matches_sourmash_crate` needs no data and always runs. `matches_sourmash_crate` uses the pilot genomes in
+//! `data/genomes/` (gitignored, so absent in CI): it is `#[ignore]`d, so `cargo test` reports it as ignored instead of
+//! passing it silently; run it with `pixi run test-oracle-data` (it fails if the genomes are missing).
 
 use gmg_core::{FracSketch, DEFAULT_SEED};
 use needletail::parse_fastx_file;
@@ -14,12 +16,10 @@ fn genome(acc: &str) -> Option<PathBuf> {
 }
 
 #[test]
+#[ignore = "needs data/genomes/ (gitignored); run with `pixi run test-oracle-data`"]
 fn matches_sourmash_crate() {
     for acc in ["GCA_000150145.1", "GCA_000002655.1"] {
-        let Some(path) = genome(acc) else {
-            eprintln!("skipping {acc}: data/genomes not present");
-            continue;
-        };
+        let path = genome(acc).unwrap_or_else(|| panic!("data/genomes/{acc}.fna not present: this test needs the pilot genomes"));
         let mut ours = FracSketch::new(21, 1000, DEFAULT_SEED);
         let mut theirs =
             KmerMinHash::new(1000, 21, HashFunctions::Murmur64Dna, DEFAULT_SEED, false, 0);

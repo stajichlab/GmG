@@ -46,10 +46,16 @@ jobs:
           pixi-version: ${{ env.PIXI_VERSION }}
           locked: true
           cache: true
-      - name: Rust tests (unit + sourmash-crate oracle)
+      # every workspace crate (gmg-core, popsketch, gmg-cli, ...). The sourmash-crate oracle runs on a synthetic genome;
+      # its pilot-genome variant needs data/genomes (gitignored) and is reported as ignored, as are two timing tests.
+      - name: Rust tests (workspace; data-gated and timing tests ignored)
         run: pixi run test
-      - name: Python tests (analysis scripts)
+      - name: Python tests (tests/python and scripts/test_*.py; skips listed)
         run: pixi run pytest
+      # bash >= 4 (mapfile); the macOS runner's /bin/bash is 3.2, and these scripts run on the Linux cluster
+      - name: Shell tests (scripts/test_popsra_*.sh)
+        if: runner.os == 'Linux'
+        run: pixi run shell-test
 
   wasm:
     name: wasm parity (wasm vs native CLI)

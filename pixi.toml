@@ -1,5 +1,8 @@
 # GmG development environment. `pixi run <task>` needs nothing from Homebrew or rustup.
-#   pixi run test        cargo test (includes the sourmash-crate oracle test if data/genomes exists)
+#   pixi run test        cargo test of every workspace crate (gmg-core, popsketch, ...); ignored tests are listed as ignored
+#   pixi run test-oracle-data   the sourmash-crate oracle on the pilot genomes in data/genomes (gitignored; fails without them)
+#   pixi run pytest      every Python test: tests/python and scripts/test_*.py (skips are listed: -rsx)
+#   pixi run shell-test  the popsra shell tests (scripts/test_popsra_*.sh; no data, no network; needs bash >= 4)
 #   pixi run build       release build of the `gmg` CLI -> target/release/gmg
 #   pixi run wasm        build gmg-wasm and generate JS bindings (nodejs + web targets) in crates/gmg-wasm/pkg-*
 #   pixi run wasm-test   run the Node smoke test against the wasm build
@@ -42,8 +45,16 @@ bio = ["bio"]
 [tasks]
 fmt = "cargo fmt --all -- --check"
 clippy = "cargo clippy --release --all-targets -- -D warnings"
-test = "cargo test --release"
-pytest = "pytest -q tests/python"
+test = "cargo test --release --workspace"
+test-oracle-data = "cargo test --release -p gmg-core --test oracle -- --include-ignored"
+# PYTHONDONTWRITEBYTECODE and no cacheprovider: a test run leaves no __pycache__ / .pytest_cache in the tree
+pytest = { cmd = "pytest -q -rsx -p no:cacheprovider tests/python scripts", env = { PYTHONDONTWRITEBYTECODE = "1" } }
+shell-test = """
+cargo build --release -p popsketch &&
+bash scripts/test_popsra_chunks.sh &&
+bash scripts/test_popsra_fetch_chunks.sh &&
+bash scripts/test_popsra_sketch_hook.sh target/release/popsketch
+"""
 build = "cargo build --release -p gmg-cli"
 
 [tasks.wasm-build]
