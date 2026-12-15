@@ -441,6 +441,45 @@ fn inputs_from_sketches(dir: &std::path::Path) -> Result<Vec<gmg_input::Input>> 
     Ok(v)
 }
 
+/// Names the files of a sample that are symbolic links whose target does not exist. Working links are followed like
+/// any file (discovery is shared with `gmg run`); a broken one fails to open, and the plain "No such file" error does
+/// not say why. A common cause is `ln -s dir/x.fq.gz links/`, whose relative target is resolved from `links/`.
+#[cfg(feature = "native")]
+fn broken_links(files: &[PathBuf]) -> Option<String> {
+    let v: Vec<String> = files
+        .iter()
+        .filter(|f| {
+            fs::symlink_metadata(f).is_ok_and(|m| m.file_type().is_symlink())
+                && fs::metadata(f).is_err()
+        })
+        .map(|f| match fs::read_link(f) {
+            Ok(t) => format!("{} -> {}", f.display(), t.display()),
+            Err(_) => f.display().to_string(),
+        })
+        .collect();
+    if v.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "broken symbolic link (target not found; a relative target is resolved from the link's own folder): {}",
+        v.join(", ")
+    ))
+}
+
+/// The error when no sample could be sketched: say why, for the first few samples, instead of only that it failed.
+#[cfg(feature = "native")]
+fn no_sample_message(warnings: &[String]) -> String {
+    const SHOW: usize = 10;
+    let mut m = format!("no sample could be read ({} failed):", warnings.len());
+    for w in warnings.iter().take(SHOW) {
+        let _ = write!(m, "\n  {w}");
+    }
+    if warnings.len() > SHOW {
+        let _ = write!(m, "\n  ... and {} more", warnings.len() - SHOW);
+    }
+    m
+}
+
 #[cfg(feature = "native")]
 pub fn run(o: &Options) -> Result<Results> {
     if let Some(t) = o.threads {
@@ -541,7 +580,11 @@ pub fn run(o: &Options) -> Result<Results> {
         match r {
             Ok(s) => sketches.push(s),
             Err(e) => {
-                warnings.push(format!("{}: {e:#}", inp.id));
+                let msg = match broken_links(&inp.files) {
+                    Some(note) => format!("{e:#}; {note}"),
+                    None => format!("{e:#}"),
+                };
+                warnings.push(format!("{}: {msg}", inp.id));
                 rows.push(SampleRow {
                     id: inp.id.clone(),
                     kind: inp.kind.to_string(),
@@ -549,13 +592,13 @@ pub fn run(o: &Options) -> Result<Results> {
                     status: Status::Error,
                     qc: None,
                     index: None,
-                    message: Some(format!("{e:#}")),
+                    message: Some(msg),
                 });
             }
         }
     }
     if sketches.is_empty() {
-        bail!("no sample could be read");
+        bail!("{}", no_sample_message(&warnings));
     }
     let index_ix = match &o.index {
         Some(path) => {
