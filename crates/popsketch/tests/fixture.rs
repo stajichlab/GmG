@@ -223,6 +223,12 @@ fn audit_finds_exactly_the_planted_problems_and_the_structure_is_recovered() {
         })
         .collect();
     assert_eq!(elsewhere, vec![pos]);
+    // leave-one-out: the swapped sample is also nearest to group0 from the fit without it
+    assert_eq!(
+        dp.dapc.assigned_loo[pos].map(|g| dp.dapc.groups[g].as_str()),
+        Some("group0")
+    );
+    assert!(dp.dapc.accuracy_loo <= dp.dapc.accuracy + 1e-12 && dp.dapc.accuracy_loo > 0.8);
     assert!(
         (dp.dapc.accuracy - 26.0 / 27.0).abs() < 1e-9,
         "{}",
@@ -277,6 +283,31 @@ fn audit_finds_exactly_the_planted_problems_and_the_structure_is_recovered() {
         );
         assert!(!html.contains(&format!("{check} skipped")));
     }
+    // DAPC outputs label both accuracies: resubstitution and leave-one-out
+    assert!(html.contains("Leave-one-out") && html.contains("Resubstitution"));
+    let tsv = fs::read_to_string(out.join("dapc.tsv")).unwrap();
+    assert!(
+        tsv.lines().next().unwrap().starts_with(
+            "id\tlabel\tassigned\tmatches_label\tLD1\tLD2\tassigned_loo\tmatches_label_loo"
+        ),
+        "{}",
+        tsv.lines().next().unwrap()
+    );
+    let js: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(out.join("popsketch.json")).unwrap()).unwrap();
+    let jd = &js["dapc"];
+    assert_eq!(jd["accuracy"], jd["accuracy_resubstitution"]);
+    assert!(jd["accuracy_loo"].as_f64().unwrap() > 0.8);
+    assert!(
+        jd["accuracy_note"]
+            .as_str()
+            .unwrap()
+            .contains("leave-one-out")
+            || jd["accuracy_note"]
+                .as_str()
+                .unwrap()
+                .contains("accuracy_loo")
+    );
     // 8. resume reuses the sketches and gives the same answer
     let mut o2 = opts(&t, "main");
     o2.resume = true;
@@ -461,7 +492,14 @@ fn comparison_with_an_external_tree_and_pcs_reports_clades_and_matching_planes()
     o.compare_pcs = Some(t.dir.join("snp_pcs.tsv"));
     o.report_format = ReportFormat::All;
     let r = run(&o).unwrap();
-    assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+    // the only warning is DAPC's PC-count check: groups of 8-10 samples with the default 10 PCs
+    let other: Vec<&String> = r
+        .warnings
+        .iter()
+        .filter(|w| !w.starts_with("DAPC used 10 PCs"))
+        .collect();
+    assert!(other.is_empty(), "{:?}", r.warnings);
+    assert_eq!(r.warnings.len(), 1, "{:?}", r.warnings);
     let tc = r.tree_comparison.as_ref().expect("tree comparison");
     assert_eq!(tc.shared, 27);
     assert_eq!(tc.clusters.len(), 3);

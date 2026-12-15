@@ -1307,7 +1307,10 @@ pub fn analyze(o: &Options, a: Analysis) -> Result<Results> {
                 let p = o.dapc_pcs.min(ord.eigenvalues.len());
                 let pcs: Vec<Vec<f64>> = ord.coords.iter().map(|r| r[..p].to_vec()).collect();
                 match crate::dapc::dapc(&pcs, &group, &names) {
-                    Some(d) => res.dapc = Some(DapcOut { column: rep.name.clone(), dapc: d, labels: labs }),
+                    Some(d) => {
+                        res.warnings.extend(d.warnings.iter().cloned());
+                        res.dapc = Some(DapcOut { column: rep.name.clone(), dapc: d, labels: labs })
+                    }
                     None => res.warnings.push(format!("DAPC on label column {} was skipped: it needs at least 2 label groups that form coherent clusters in the sketches, with 2 samples each, and more samples than PCs", rep.name)),
                 }
             }
@@ -1545,10 +1548,13 @@ fn write_outputs(o: &Options, r: &Results) -> Result<()> {
     fs::write(o.out.join("clusters.tsv"), s)?;
     if let Some(dp) = &r.dapc {
         let axes = dp.dapc.eigenvalues.len();
+        // assigned / matches_label: resubstitution (fit that included the sample); the leave-one-out columns are appended after
+        // the LD scores so existing column positions do not move
         let mut s = String::from("id\tlabel\tassigned\tmatches_label");
         for a in 0..axes {
             let _ = write!(s, "\tLD{}", a + 1);
         }
+        s.push_str("\tassigned_loo\tmatches_label_loo");
         s.push('\n');
         for (i, &row) in r.included.iter().enumerate() {
             let label = dp.labels[i].clone().unwrap_or_default();
@@ -1566,6 +1572,18 @@ fn write_outputs(o: &Options, r: &Results) -> Result<()> {
             let _ = write!(s, "{}\t{label}\t{asg}\t{ok}", r.rows[row].id);
             for a in 0..axes {
                 let _ = write!(s, "\t{:.4}", dp.dapc.scores[i][a]);
+            }
+            match dp.dapc.assigned_loo[i] {
+                Some(g) => {
+                    let gname = dp.dapc.groups[g].as_str();
+                    let ok = if dp.labels[i].as_deref() == Some(gname) {
+                        "1"
+                    } else {
+                        "0"
+                    };
+                    let _ = write!(s, "\t{gname}\t{ok}");
+                }
+                None => s.push_str("\t\t"),
             }
             s.push('\n');
         }
@@ -1677,7 +1695,13 @@ pub fn summary_json(o: &Options, r: &Results) -> Value {
             "label_mix": r.collapse_mix.iter().map(|m| json!({"column": m.column, "clusters_of_2_plus": m.multi, "spanning_several_values": m.mixed})).collect::<Vec<_>>()})),
         "group_tests": r.group_tests.iter().map(|g| json!({"column": g.column, "strata": g.strata, "permutations": g.permutations, "result": g.result.as_ref().map(|t| t.to_json())})).collect::<Vec<_>>(),
         "dapc": r.dapc.as_ref().map(|dp| json!({"column": dp.column, "n_pcs": dp.dapc.n_pcs, "axes": dp.dapc.eigenvalues.len(), "eigenvalues": dp.dapc.eigenvalues,
-            "groups": dp.dapc.groups, "accuracy": dp.dapc.accuracy,
+            "groups": dp.dapc.groups, "group_sizes": dp.dapc.group_sizes,
+            "accuracy": dp.dapc.accuracy, "accuracy_resubstitution": dp.dapc.accuracy,
+            "accuracy_loo": if dp.dapc.accuracy_loo.is_finite() { json!(dp.dapc.accuracy_loo) } else { serde_json::Value::Null },
+            "accuracy_note": "accuracy = accuracy_resubstitution: each sample assigned by the fit that included it (optimistic); accuracy_loo: each sample assigned by the fit without it",
+            "warnings": dp.dapc.warnings,
+            "assigned_elsewhere_loo": (0..dp.labels.len()).filter(|&i| dp.dapc.assigned_loo[i].is_some() && dp.labels[i].as_deref() != dp.dapc.assigned_loo[i].map(|g| dp.dapc.groups[g].as_str()))
+                .map(|i| json!({"id": r.rows[r.included[i]].id, "label": dp.labels[i], "assigned": dp.dapc.assigned_loo[i].map(|g| dp.dapc.groups[g].clone())})).collect::<Vec<_>>(),
             "assigned_elsewhere": (0..dp.labels.len()).filter(|&i| dp.dapc.assigned[i].is_some() && dp.labels[i].as_deref() != dp.dapc.assigned[i].map(|g| dp.dapc.groups[g].as_str()))
                 .map(|i| json!({"id": r.rows[r.included[i]].id, "label": dp.labels[i], "assigned": dp.dapc.assigned[i].map(|g| dp.dapc.groups[g].clone())})).collect::<Vec<_>>()})),
         "compare": json!({
