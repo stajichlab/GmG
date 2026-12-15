@@ -4,6 +4,10 @@
 usage: pick_reps.py META.tsv BFD_TABLES_DIR OUT_PREFIX [K ...]
 writes OUT_PREFIX.order.txt (all ids, best first), OUT_PREFIX.reps<K>.txt (ids) and OUT_PREFIX.meta_reps<K>.tsv (meta rows) for each K (top K per species).
 Genomes with an empty species are each kept (they cannot be grouped).
+Placeholder species names ("Fusarium sp. X1", "Aspergillus cf. niger"; issue #241) are grouped by their exact string like
+any other name, so each provisional taxon keeps its own representative(s) and the reference set keeps that diversity.
+They are not lumped per genus (that would drop distinct undescribed species). They do not count as a species in the
+vote: `gmg` gives them taxon id 0 at load (`is_placeholder_species` in crates/gmg-core/src/index.rs).
 """
 import sys, duckdb, csv
 
