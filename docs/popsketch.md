@@ -32,6 +32,7 @@ Every flag is relative to the cohort; nothing needs a reference. Each flag carri
 | `unrelated_to_cohort` | the nearest other sample is far below the cohort's usual nearest-neighbour ANI: the sample shares almost nothing with the rest (another species or genus). |
 | `too_few_hashes` | fewer than 500 hashes after the abundance cutoff. |
 | `different_organism`, `mixture_suspected` | with `--index`: the index calls a different genus from most of the cohort, or finds a second taxon explaining at least 1% of the hashes. |
+| `no_reference_match`, `not_fungal` | with `--index`, at any cohort size: the index calls nothing at any rank (another organism such as a bacterium, or one the index lacks; not set when most of the cohort has no match, which gives a warning instead), or the best hit is a non-fungal decoy of the index. |
 
 **What it cannot see.** Light contamination (roughly 1 to 7% of the reads) is invisible without a reference: a contaminant at 1x next to a 40x genome looks like sequencing error. On 558 *Coccidioides* read sets, 13 of 20 index-confirmed mixtures were at 1 to 3% and none of them was detected from the abundance spectrum or size; the heavy ones were (size for the 31 to 46% mixtures at low coverage, the shoulder for a 20% contaminant at 41x). `--index` adds the index's own mixture call for the light cases.
 
