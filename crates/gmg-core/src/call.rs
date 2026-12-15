@@ -364,6 +364,40 @@ mod tests {
     }
 
     #[test]
+    fn placeholder_species_do_not_vote_and_real_species_still_do() {
+        // issue #241: a near-identical "Aspergillus sp. X" genome used to split the species vote (consistency ~0.5)
+        let mut b = IndexBuilder::new(21, 1, 42);
+        b.add(
+            m("a1", "Aspergillus", "Aspergillus fumigatus"),
+            (0..1000).collect(),
+        );
+        b.add(
+            m("p1", "Aspergillus", "Aspergillus sp. X"),
+            (0..990).collect(),
+        );
+        b.add(
+            m("p2", "Aspergillus", "Aspergillus cf. niger"),
+            (5000..6000).collect(),
+        );
+        let ix = b.build(4);
+        let th = Thresholds {
+            min_shared: [1; 6],
+            ..Default::default()
+        };
+        let g = guess(&ix, &(0..1000).collect::<Vec<_>>(), &|_| false, &th);
+        assert_eq!(g.hits.len(), 2); // both genomes are voters
+        assert_eq!(g.calls[5].as_deref(), Some("Aspergillus fumigatus"));
+        assert_eq!(g.votes[5].consistency, 1.0);
+        // only a placeholder genome matches: genus called, no species voted or called, the hit keeps its name
+        let g = guess(&ix, &(5000..6000).collect::<Vec<_>>(), &|_| false, &th);
+        assert_eq!(g.calls[4].as_deref(), Some("Aspergillus"));
+        assert_eq!(g.votes[5].taxon, None);
+        assert_eq!(g.calls[5], None);
+        let top = g.top.as_ref().unwrap().genome as usize;
+        assert_eq!(ix.genomes[top].lineage[5], "Aspergillus cf. niger");
+    }
+
+    #[test]
     fn hierarchical_calls() {
         let mut b = IndexBuilder::new(21, 1, 42);
         b.add(
