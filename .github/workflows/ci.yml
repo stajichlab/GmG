@@ -28,6 +28,7 @@ jobs:
           pixi-version: ${{ env.PIXI_VERSION }}
           locked: true
           cache: true
+      - uses: Swatinem/rust-cache@v2.9.3
       - run: pixi run fmt
       - run: pixi run clippy
 
@@ -46,6 +47,7 @@ jobs:
           pixi-version: ${{ env.PIXI_VERSION }}
           locked: true
           cache: true
+      - uses: Swatinem/rust-cache@v2.9.3
       # every workspace crate (gmg-core, popsketch, gmg-cli, ...). The sourmash-crate oracle runs on a synthetic genome;
       # its pilot-genome variant needs data/genomes (gitignored) and is reported as ignored, as are two timing tests.
       - name: Rust tests (workspace; data-gated and timing tests ignored)
@@ -68,6 +70,7 @@ jobs:
           pixi-version: ${{ env.PIXI_VERSION }}
           locked: true
           cache: true
+      - uses: Swatinem/rust-cache@v2.9.3
       - run: pixi run wasm-test
       - run: pixi run popsketch-wasm-test
       - run: pixi run web-test
