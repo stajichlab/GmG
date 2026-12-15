@@ -18,6 +18,18 @@ const MAGIC: &[u8; 8] = b"GMGIDX01";
 const MAGIC_V1: &[u8; 8] = b"GMGIDX02"; // delta + LEB128 varint coded postings
 const MAGIC_V3: &[u8; 8] = b"GMGIDX03"; // the same coding, packed in blocks with a directory (loaded as is)
 
+/// Words that mark a provisional species name (issue #241). Must match `PLACEHOLDERS` in scripts/rankedlineage.py.
+const PLACEHOLDER_WORDS: [&str; 5] = ["sp.", "cf.", "aff.", "nr.", "spp."];
+
+/// True for a provisional species name such as "Candida sp. X1", "Fusarium cf. solani" or "Aspergillus aff. niger":
+/// a placeholder word after the first word. Such a species gets taxon id 0 (unknown, ignored by the vote); the name
+/// stays in `GenomeMeta::lineage` and is still shown for the hit. Same rule as `is_placeholder` in scripts/rankedlineage.py.
+pub fn is_placeholder_species(name: &str) -> bool {
+    name.split_whitespace()
+        .skip(1)
+        .any(|w| PLACEHOLDER_WORDS.contains(&w))
+}
+
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct GenomeMeta {
     pub id: String,
@@ -172,7 +184,7 @@ impl RefIndex {
             let mut ids = [0u32; 6];
             for r in 0..6 {
                 let name = &g.lineage[r];
-                if name.is_empty() {
+                if name.is_empty() || (r == 5 && is_placeholder_species(name)) {
                     continue;
                 }
                 let next = taxa[r].len() as u32;
@@ -1092,5 +1104,30 @@ mod tests {
         assert_eq!(back.lineage_ids[0][5], back.lineage_ids[2][5]);
         assert_ne!(back.lineage_ids[0][5], back.lineage_ids[1][5]);
         assert_eq!(back.lineage_ids[0][0], 0);
+    }
+
+    #[test]
+    fn placeholder_species_names_are_unknown_species() {
+        for n in [
+            "Fusarium sp. FIESC_5",
+            "Fusarium cf. solani",
+            "Aspergillus aff. niger",
+            "Candida nr. x",
+            "Mucor spp.",
+        ] {
+            assert!(is_placeholder_species(n), "{n}");
+        }
+        for n in ["Fusarium solani", "Fusarium oxysporum", "sp. x", ""] {
+            assert!(!is_placeholder_species(n), "{n}");
+        }
+        let mut b = IndexBuilder::new(21, 1, 42);
+        b.add(meta("a", "G sp. X1"), vec![10, 20]);
+        b.add(meta("b", "G a"), vec![10, 30]);
+        let ix = b.build(1);
+        assert_eq!(ix.lineage_ids[0][5], 0);
+        assert_ne!(ix.lineage_ids[1][5], 0);
+        assert_ne!(ix.lineage_ids[0][4], 0); // the genus still counts
+        assert_eq!(ix.genomes[0].lineage[5], "G sp. X1"); // the name is kept for display
+        assert!(!ix.taxa[5].iter().any(|t| t == "G sp. X1"));
     }
 }
