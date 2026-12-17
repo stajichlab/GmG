@@ -1,6 +1,6 @@
 # Mixed read sets (#45): all scored tables
 
-Output of `scripts/mix_score.py` for the runs of `scripts/hpcc/34_mixtures.sbatch` (default read settings and `--min-abund 1`; 517 inputs each). The summary and the reading of these tables are in [reads_mixtures.md](reads_mixtures.md).
+Output of `analysis/gmg_validation/mix_score.py` for the runs of `analysis/gmg_validation/hpcc/34_mixtures.sbatch` (default read settings and `--min-abund 1`; 517 inputs each). The summary and the reading of these tables are in [reads_mixtures.md](reads_mixtures.md).
 
 ## Run `default`: 513 two-fungus inputs
 

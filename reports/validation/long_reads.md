@@ -1,7 +1,7 @@
 # Long reads (ONT, PacBio) and the error rate (#44)
 
 Does 21-mer containment survive 5-15% error? Two parts: a **simulated sweep** (24 chromosome-level genomes x 8 error rates x 7 depths) and **20 public ONT / PacBio runs** whose genome is in the reference,
-both classified with the own genome (or its species, or its genus) hidden from the reference (#85). Scripts: `scripts/sim_long_reads.py`, `long_reads_plan.py`, `long_reads_measure.py`, `long_reads_harvest.py`,
+both classified with the own genome (or its species, or its genus) hidden from the reference (#85). Scripts: `analysis/gmg_validation/sim_long_reads.py`, `long_reads_plan.py`, `long_reads_measure.py`, `long_reads_harvest.py`,
 `long_reads_score.py`, `long_reads_tables.py`, `long_reads_flag_summary.py`, `scripts/hpcc/35_..39_long_reads_*.sbatch`; lists: `data/validation/long_reads_{sim_genomes,candidates,pilot,runs}.tsv`; results:
 `long_reads_sim.tsv` (accuracy per tag x error x depth x rank), `long_reads_real.tsv` (one row per run and setting), `long_reads_flag_check.tsv`.
 
@@ -28,7 +28,7 @@ both classified with the own genome (or its species, or its genus) hidden from t
 ## Simulation (part 1)
 
 **Genomes** (`data/validation/long_reads_sim_genomes.tsv`): 24 chromosome-level or complete assemblies in the reference (NCBI `assembly_level`), 2.6-55 Mb, 5 phyla (Ascomycota 12, Basidiomycota 8, Microsporidia 2, Mucoromycota 1, Mortierellomycota 1), 22 classes; 17 have another genome of the species in the reference
-(species recall is counted over those 17), all have a congener. **Reads:** `scripts/sim_long_reads.py` (numpy only; PBSIM3 and Badread are not installed on the HPCC): log-normal length (median 12 kb, 95% in 4.5-32 kb), random strand and start; per base an error with probability e, a substitution / insertion / deletion
+(species recall is counted over those 17), all have a congener. **Reads:** `analysis/gmg_validation/sim_long_reads.py` (numpy only; PBSIM3 and Badread are not installed on the HPCC): log-normal length (median 12 kb, 95% in 4.5-32 kb), random strand and start; per base an error with probability e, a substitution / insertion / deletion
 in the ratio 0.4 / 0.3 / 0.3; e = 0.5, 1, 2, 5, 8, 10, 12, 15%; one 30x stream per (genome, error) cut into nested 0.25, 0.5, 1, 2, 5, 10, 30x files (6,720 read sets). The realised error was checked by minimap2 alignment (`long_reads_measure.py`: 1.0 / 9.4 / 13.6% measured for 1 / 10 / 15% nominal on a test genome;
 the alignment counts a substitution next to an indel once, so it reads lower). Errors are uniform and independent along the read; real errors cluster in homopolymers and low-quality stretches, so real k-mer survival is somewhat higher than (1-e)^21. **Classification:** `gmg run --kind reads` with the full index of release 2026.10.4 (23,669 genomes, s10000; the reps index has one genome per species, so hiding the genome would hide the species), `known` thresholds,
 own genome hidden (`--exclude-level self`) with min-abund 2 (default), 1 and auto; species and genus hidden with min-abund 2. Binary `gmg-readscal` (`--min-abund auto`, `coverage_est`; the verdicts do not depend on the later flag changes). "Called" = share of the 24 inputs with a call at the rank; precision over the calls made; recall over the attainable inputs.
@@ -90,7 +90,7 @@ The measured error is a lower bound of the true one, so a run at 2.7% measured m
   genome (`n_hashes` x scaled; the size of a related genome is within about 20%, which moves the estimate by under 1 point of error): survival = coverage_est / base coverage, e = 1 - survival^(1/21). Sweep medians of the survival (`coverage_est` over the true depth, table at the end): 0.9 (0.5% error), 0.8 (1%), 0.6-0.75 (2%), 0.2-0.4 (5%); from 8% error the peak is
   hard to find at all (0.0-0.2), which also reads "high error".
 * **Rule.** Reads only: survival <= 0.5 (error >= 3.3%) and base coverage >= 1x. Below 1x the estimate is noise (2% error at 0.25x: 58% of the inputs would be flagged, using the true genome size), so no flag is set there.
-* **Measured with the implementation** (`scripts/hpcc/39_long_reads_flag_check.sbatch`: 6 of the 24 genomes re-simulated, own genome hidden, `long_reads_flag_check.tsv`; the number is flagged / 6 and the median `error_est`):
+* **Measured with the implementation** (`analysis/gmg_validation/hpcc/39_long_reads_flag_check.sbatch`: 6 of the 24 genomes re-simulated, own genome hidden, `long_reads_flag_check.tsv`; the number is flagged / 6 and the median `error_est`):
 
 | error \ depth | 1x | 2x | 5x | 10x | 30x |
 |---|---|---|---|---|---|

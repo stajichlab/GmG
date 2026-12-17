@@ -2,7 +2,7 @@
 
 100 Illumina WGS runs of fungi that are in the reference, from public archives, classified from the first 5,000 ... 500,000 read pairs with the run's own genome (`self`),
 its species or its genus hidden from the reference. Accession list: `data/validation/sra_runs.tsv`; all depth tables: `data/validation/sra_depth_tables.md`;
-scripts: `scripts/sra_plan.py`, `sra_harvest.py`, `sra_depth_table.py`, `scripts/hpcc/30_sra_plan.sbatch`, `31_sra_harvest.sbatch`, `32_sra_titration.sbatch`. Per-run results stay
+scripts: `analysis/gmg_validation/sra_plan.py`, `sra_harvest.py`, `sra_depth_table.py`, `analysis/gmg_validation/hpcc/30_sra_plan.sbatch`, `31_sra_harvest.sbatch`, `32_sra_titration.sbatch`. Per-run results stay
 on the HPCC (`GmG_runs/reads_sra`); the raw reads were deleted after scoring.
 
 ## Method

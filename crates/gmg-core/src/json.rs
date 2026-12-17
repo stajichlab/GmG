@@ -60,7 +60,7 @@ const THRESHOLD_KEYS: [&str; 6] = [
 
 impl Thresholds {
     /// Parse thresholds from a JSON object with optional keys `min_shared[6]`, `min_ani[6]`, `min_consistency[6]`,
-    /// `margin`, `top_n`, `tentative_genus_min_ani` (as written by `scripts/analyze_bench.py`); missing keys keep the
+    /// `margin`, `top_n`, `tentative_genus_min_ani` (as written by `scripts/release_checks/analyze_bench.py`); missing keys keep the
     /// defaults. Keys starting with `_` are comments and are ignored. An unknown key, an array that is not 6 long, or a
     /// value of the wrong type is an error that names the key, so a typo never falls back to the defaults silently.
     /// Values are not range-checked: shipped files set `min_ani` above 1 on purpose to switch a rank off.

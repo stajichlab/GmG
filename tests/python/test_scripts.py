@@ -12,7 +12,7 @@ RANKS = ["phylum", "class", "order", "family", "genus", "species"]
 
 
 def load(name):
-    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / "release_checks" / f"{name}.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -86,7 +86,7 @@ def test_find_label_suspects_flags_conflict_and_hub(tmp_path):
     bench = tmp_path / "bench_loo.tsv"
     pd.DataFrame(rows).to_csv(bench, sep="\t", index=False)
     out = tmp_path / "labels"
-    r = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "find_label_suspects.py"), str(bench), str(out)],
+    r = subprocess.run([sys.executable, "-I", str(ROOT / "analysis" / "gmg_validation" / "find_label_suspects.py"), str(bench), str(out)],
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     sus = pd.read_csv(f"{out}.suspects.tsv", sep="\t")

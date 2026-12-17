@@ -4,7 +4,7 @@ Real fungal read pairs of two (or three) strains mixed in known shares, classifi
 detector yet (the decomposition is #31), so this measures what the single-lineage call, the top-hit ANI and the hit list reveal. Metrics that need a detector
 (false-mixture rate on pure inputs, minor-component recall by a detector, abundance error, a detection limit of such a detector) are **not available**.
 Index `bfd-2026.10.4-s10000.gmgi`, `known` thresholds, `gmg` from `main` at 7296a0da1 (built privately on the cluster; the shared binary predates `weak_phylum`).
-Scripts: `scripts/mix_plan.py`, `scripts/mix_reads.py`, `scripts/mix_score.py`, `scripts/hpcc/32_mix_build.sbatch`, `33_mix_plan.sbatch`, `34_mixtures.sbatch`.
+Scripts: `analysis/gmg_validation/mix_plan.py`, `analysis/gmg_validation/mix_reads.py`, `analysis/gmg_validation/mix_score.py`, `analysis/gmg_validation/hpcc/32_mix_build.sbatch`, `33_mix_plan.sbatch`, `34_mixtures.sbatch`.
 Per-input output stays on the HPCC (`GmG_runs/reads/mix`); all tables: [reads_mixtures_tables.md](reads_mixtures_tables.md).
 
 ## Design

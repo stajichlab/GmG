@@ -1,6 +1,6 @@
 # External independent datasets (#40): summary
 
-Run 2026-10-29/30 with `gmg 0.0.1 (a9acf5cc9)` on `bfd-2026.10.3-s10000.gmgi` (decoys included; the `weak_phylum` flag and release 2026.10.4, which drops the *Thalia democratica* decoy, came later). Registry: `data/validation/datasets.tsv`. Prep: `scripts/prep_external.py`; run: `scripts/hpcc/20_external_set.sbatch`; reports: `scripts/external_report.py`, `scripts/score_by_name.py`. Per-genome tables stay on the HPCC.
+Run 2026-10-29/30 with `gmg 0.0.1 (a9acf5cc9)` on `bfd-2026.10.3-s10000.gmgi` (decoys included; the `weak_phylum` flag and release 2026.10.4, which drops the *Thalia democratica* decoy, came later). Registry: `data/validation/datasets.tsv`. Prep: `analysis/gmg_validation/prep_external.py`; run: `analysis/gmg_validation/hpcc/20_external_set.sbatch`; reports: `analysis/gmg_validation/external_report.py`, `analysis/gmg_validation/score_by_name.py`. Per-genome tables stay on the HPCC.
 
 | dataset | inputs | outside BFD | phylum precision (called) | genus precision (called) | notes |
 |---|---|---|---|---|---|

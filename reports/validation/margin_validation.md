@@ -12,13 +12,13 @@ species keep their cutoffs (a margin collapses species coverage 0.55 to 0.11, `c
 | genus | 0.90, 0.5 | **0.90, 0.9** | the 0.97 fit is ANI 0.8033, consistency 0.9: below the shipped ANI 0.90 (raised in #57), so only the consistency tightens |
 | phylum, class, order, species | unchanged | unchanged | |
 
-Rule (`scripts/margin_calibration.py`): per rank the new cutoff is the stricter, component by component, of the shipped cutoff and the fit at 0.95 + 0.02.
+Rule (`scripts/release_checks/margin_calibration.py`): per rank the new cutoff is the stricter, component by component, of the shipped cutoff and the fit at 0.95 + 0.02.
 A margin may only tighten: the balanced genus ANI of 0.90 was raised on purpose to cut false names for absent genera (`novelty_curve.md`) and is not lowered to a fit of 0.80.
 Only the thresholds changed: `Thresholds::default()` (crates/gmg-core/src/call.rs), `data/thresholds/bfd_s10000.known.json` and `.balanced.json`.
 `permissive` and `novel` are untouched. **No index rebuild and no release asset is needed**: thresholds are compiled into the binary (and the WASM/Python wrappers), they are
 not stored in the GMGIDX03 index. A new binary release carries the change; `tentative_genus_min_ani` (0.7765) is unchanged.
 
-## Derivation (`margin_derivation.md`, `.tsv`; `scripts/hpcc/35_margin_calibration.sbatch`)
+## Derivation (`margin_derivation.md`, `.tsv`; `scripts/release_checks/35_margin_calibration.sbatch`)
 
 70,878 bench queries (43 suspect genomes dropped), 10 random genus splits (half the genera fit, the other half score), pool `known`, target 0.95, margin +0.02.
 Held-out precision (called share). `shipped` = the cutoffs before the change; `fit` = refit at 0.95 (the old calibration); `margin` = refit at 0.97; `new` = what ships.
@@ -38,8 +38,8 @@ had already been delivered by #57. Family is where the margin acts: +0.8 points 
 
 ## Validation: before and after on real data
 
-Same binary (`gmg-a9acf5c`) and index (`bfd-2026.10.3-s10000.gmgi`) before and after; only `--thresholds` differs (`scripts/hpcc/23_truth_run.sbatch THF=`, `25_release_stability.sbatch THF= TAG=`,
-`36_margin_external.sbatch`), scored by `37_margin_score.sbatch` (`validate_run.py`; truth-set calls with decoy calls blanked as in `truth_set.md`) and `scripts/margin_tables.py`.
+Same binary (`gmg-a9acf5c`) and index (`bfd-2026.10.3-s10000.gmgi`) before and after; only `--thresholds` differs (`analysis/gmg_validation/hpcc/23_truth_run.sbatch THF=`, `25_release_stability.sbatch THF= TAG=`,
+`36_margin_external.sbatch`), scored by `37_margin_score.sbatch` (`validate_run.py`; truth-set calls with decoy calls blanked as in `truth_set.md`) and `analysis/gmg_validation/margin_tables.py`.
 Phyla other than Ascomycota and Basidiomycota are pooled as "other phyla". Ranks other than family and genus are identical before and after, as intended.
 
 

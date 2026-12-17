@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def run(script, *args):
-    return subprocess.run([sys.executable, str(ROOT / "scripts" / script), *map(str, args)], capture_output=True, text=True, check=True)
+    return subprocess.run([sys.executable, str(ROOT / "analysis" / "gmg_validation" / script), *map(str, args)], capture_output=True, text=True, check=True)
 
 
 def write_tsv(path, rows):

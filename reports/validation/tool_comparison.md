@@ -2,7 +2,7 @@
 
 **Question.** Does a small FracMinHash index with per-rank voting beat the obvious alternative, "take the nearest reference genome and read its lineage", and what does it cost? Kraken2 and an ITS classifier were left out by decision (#46); this compares the four genome-level tools you would otherwise reach for.
 
-**Setup.** Every tool searches the *same* reference: the ~7.4k genomes of the reps set of release 2026.10.2 (decoys removed), so the comparison is like-for-like and not full-BFD against reps. GmG runs `gmg run` with that reps index (scaled 20000). skani (`search`), Mash (`dist`, s=10000, k=21), Mash `screen` (`-w -i 0.75`) and sourmash (`gather`, k=21, scaled 10000) are each scored two ways with one code path (`scripts/compare/score.py`):
+**Setup.** Every tool searches the *same* reference: the ~7.4k genomes of the reps set of release 2026.10.2 (decoys removed), so the comparison is like-for-like and not full-BFD against reps. GmG runs `gmg run` with that reps index (scaled 20000). skani (`search`), Mash (`dist`, s=10000, k=21), Mash `screen` (`-w -i 0.75`) and sourmash (`gather`, k=21, scaled 10000) are each scored two ways with one code path (`analysis/gmg_validation/compare/score.py`):
 
 - *no cutoff*: the lineage of the best hit at every rank (what "nearest genome" gives);
 - *GmG ANI cutoffs*: a rank is called only when the best hit's ANI reaches GmG's per-rank cutoff (0.7109 for phylum to order, 0.7715 family, 0.90 genus, 0.9938 species).

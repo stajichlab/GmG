@@ -2,7 +2,7 @@
 
 **Re-measurement on release 2026.10.5 (23,677 genomes, 72 ambiguous-label genomes left out, binary `gmg-ca8e3b9`): `release_2026.10.5/README.md` has old against new by rank for the truth set, leave-out bench, held-out calibration, the 1,257 independent assemblies and the real-read sets. The tables in the files linked below, and the "before and after the balanced default" and "What works" sections, are the earlier values (index 2026.10.x with 23,669 genomes and 43 or 57 exclusions); the 2026.10.5 values are quoted in `docs/limitations.md`.** Only leave-genus-out family / order / class precision (+3.5 / +1.9 / +1.5 points) and the BFD absent-genus false-call rate (0.183 to 0.105) moved by more than a point.
 
-What was tested, on data the index was not built from, and what it shows. Scripts: `scripts/validate_run.py` (scoring), `heldout_calibration.py`, `novelty_curve.py`.
+What was tested, on data the index was not built from, and what it shows. Scripts: `analysis/gmg_validation/validate_run.py` (scoring), `heldout_calibration.py`, `novelty_curve.py`.
 Details per dataset are in the linked files. All numbers are from runs of `gmg run` with the BFD index (23,669 genomes, scaled = 10000) and the default `known` (balanced: genus ANI ≥ 0.90, tentative genus ≥ 0.7765) thresholds; the earlier permissive results are kept as `*_permissive.*`.
 
 | # | dataset | n | truth | file |

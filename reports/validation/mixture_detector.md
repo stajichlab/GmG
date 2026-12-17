@@ -2,7 +2,7 @@
 
 Decision of 2026-10-30: #31 is delivered as a **flag-only detector** for v0.2, not a decomposer. It never changes the call, never names bacterial or human contamination,
 ignores the decoy genomes, honours `--exclude-*` and costs one extra pass over the query hashes. Schema version 8.
-Code: `RefIndex::explained_by_genus` (`crates/gmg-core/src/index.rs`), `classify::mixture_scan` (`classify.rs`). Analysis: `scripts/mixture_eval.py`, `scripts/mix_asm.py`;
+Code: `RefIndex::explained_by_genus` (`crates/gmg-core/src/index.rs`), `classify::mixture_scan` (`classify.rs`). Analysis: `analysis/gmg_validation/mixture_eval.py`, `analysis/gmg_validation/mix_asm.py`;
 cluster jobs `scripts/hpcc/35_mixdet_*.sbatch`. Index `bfd-2026.10.4-s10000`, `--thresholds known`. Per-input output stays on the cluster (`GmG_runs/mixdet/out`).
 
 ## What it computes
@@ -28,7 +28,7 @@ primary's own genus is not looked for.
 * **Contaminated assemblies (should not give a *fungal* flag), cluster:** the 24 stress hosts alone and with *E. coli* + *B. subtilis* at 1-15% (112) or human chr20 at 1-30% (120).
   Workstation: 24 other hosts, the same donors (238 inputs).
 * **Assembly mixtures (positives), cluster:** 36 truth-set pairs (12 same genus, 12 same order and different genus, 12 different phyla), B at 0.1, 0.5, 1, 2, 5, 10, 20, 30, 50% of the bases
-  (`scripts/mix_asm.py`), both parents hidden from the reference (their relatives stay). Workstation: also 66 pairs of the golden-panel fungi (parents not in the reference), 462 inputs.
+  (`analysis/gmg_validation/mix_asm.py`), both parents hidden from the reference (their relatives stay). Workstation: also 66 pairs of the golden-panel fungi (parents not in the reference), 462 inputs.
 * **Read mixtures, cluster:** the real ZyGoLife read mixtures of #45 (32 pairs x 9 shares at 4x, 25 pairs also at 20x; 517 sets, default read settings); 64 and 50 pure sets (A or B alone) at the two depths.
   Workstation: simulated 150 bp reads, 14 pairs, 184 sets.
 * The cluster binary was built from this branch before the fraction-of-rest condition was added to the shipped rule; the raw numbers in `qc.mixture` do not depend on it and the rule

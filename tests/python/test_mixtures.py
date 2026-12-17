@@ -23,7 +23,7 @@ def test_mix_reads_takes_the_first_pairs_of_each_parent(tmp_path):
     for t in "AB":
         for k in ("R1", "R2"):
             fastq(tmp_path / f"{t}_{k}.fastq.gz", f"{t}{k}_", 1000)
-    r = run(ROOT / "scripts/mix_reads.py", tmp_path, "m90", 100, "90,10",
+    r = run(ROOT / "analysis/gmg_validation/mix_reads.py", tmp_path, "m90", 100, "90,10",
             tmp_path / "A_R1.fastq.gz", tmp_path / "A_R2.fastq.gz", tmp_path / "B_R1.fastq.gz", tmp_path / "B_R2.fastq.gz")
     assert r.returncode == 0, r.stderr
     assert len(r.stdout.strip().split("\n")) == 2
@@ -34,10 +34,10 @@ def test_mix_reads_takes_the_first_pairs_of_each_parent(tmp_path):
     # R1 and R2 have the same number of pairs
     assert len([l for l in (tmp_path / "m90_R2.fastq").read_text().split("\n") if l.startswith("@")]) == 100
     # a pure control and a three-parent mixture
-    r = run(ROOT / "scripts/mix_reads.py", tmp_path, "pure", 50, "100,0",
+    r = run(ROOT / "analysis/gmg_validation/mix_reads.py", tmp_path, "pure", 50, "100,0",
             tmp_path / "A_R1.fastq.gz", tmp_path / "A_R2.fastq.gz", tmp_path / "B_R1.fastq.gz", tmp_path / "B_R2.fastq.gz")
     assert r.returncode == 0 and "@BR1_" not in (tmp_path / "pure_R1.fastq").read_text()
-    r = run(ROOT / "scripts/mix_reads.py", tmp_path, "t", 100, "60,30,10", *[tmp_path / f"{t}_{k}.fastq.gz" for t in "ABA" for k in ("R1", "R2")])
+    r = run(ROOT / "analysis/gmg_validation/mix_reads.py", tmp_path, "t", 100, "60,30,10", *[tmp_path / f"{t}_{k}.fastq.gz" for t in "ABA" for k in ("R1", "R2")])
     assert r.returncode == 0
     assert len([l for l in (tmp_path / "t_R1.fastq").read_text().split("\n") if l.startswith("@")]) == 100
 
@@ -46,7 +46,7 @@ def test_mix_reads_refuses_a_parent_that_is_too_short(tmp_path):
     for t in "AB":
         for k in ("R1", "R2"):
             fastq(tmp_path / f"{t}_{k}.fastq.gz", t, 10)
-    r = run(ROOT / "scripts/mix_reads.py", tmp_path, "x", 100, "50,50",
+    r = run(ROOT / "analysis/gmg_validation/mix_reads.py", tmp_path, "x", 100, "50,50",
             tmp_path / "A_R1.fastq.gz", tmp_path / "A_R2.fastq.gz", tmp_path / "B_R1.fastq.gz", tmp_path / "B_R2.fastq.gz")
     assert r.returncode != 0 and "needed" in r.stderr
 
@@ -74,7 +74,7 @@ def test_mix_score_counts_majority_minority_and_the_minority_in_the_hits(tmp_pat
         hits.append([vid, 1, "h1"] + [A[r] for r in RANKS])
         hits.append([vid, 2, "h2"] + [B[r] for r in RANKS])
     table(tmp_path / "hits.tsv", hh, hits)
-    r = run(ROOT / "scripts/mix_score.py", tmp_path / "plan.tsv", tmp_path / "trip.tsv", "--run", f"t={tmp_path / 'res.tsv'}:{tmp_path / 'hits.tsv'}")
+    r = run(ROOT / "analysis/gmg_validation/mix_score.py", tmp_path / "plan.tsv", tmp_path / "trip.tsv", "--run", f"t={tmp_path / 'res.tsv'}:{tmp_path / 'hits.tsv'}")
     assert r.returncode == 0, r.stderr
     rows = {tuple(l.split("|")[1:4]): l for l in r.stdout.split("\n") if l.startswith("| diff_phylum")}
     a90 = rows[(" diff_phylum ", " phylum ", " 90% ")]

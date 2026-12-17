@@ -1,6 +1,6 @@
 # External set: IndigoAg_Public endophyte/environmental assemblies (#40)
 
-199 SPAdes assemblies of endophytic and environmental fungi (mostly Ascomycota: Sordariomycetes, Dothideomycetes, Leotiomycetes), none selected for BFD. Run: `scripts/hpcc/19_external_indigo.sbatch` (production index 2026.10.1 packed, balanced default), scored by `scripts/score_by_name.py` against the **provider's 2017 strain names** mapped to NCBI lineages through the taxdump (genus-first names only; species not scored). Per-genome tables stay on the HPCC.
+199 SPAdes assemblies of endophytic and environmental fungi (mostly Ascomycota: Sordariomycetes, Dothideomycetes, Leotiomycetes), none selected for BFD. Run: `scripts/release_checks/19_external_indigo.sbatch` (production index 2026.10.1 packed, balanced default), scored by `analysis/gmg_validation/score_by_name.py` against the **provider's 2017 strain names** mapped to NCBI lineages through the taxdump (genus-first names only; species not scored). Per-genome tables stay on the HPCC.
 
 Read this with care: the truth is a submitter's name, not curated taxonomy. Several "wrong" genus calls are legitimate modern splits (*Pestalotiopsis* -> *Pseudopestalotiopsis*, *Acremonium* -> *Sarocladium* / *Furcasterigmium*, *Lecanicillium* -> *Simplicillium* / *Akanthomyces*) and the provider genus is polyphyletic in places, so genus precision here is a lower bound; phylum and class are the more reliable rows.
 

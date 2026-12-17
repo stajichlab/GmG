@@ -1,6 +1,6 @@
 # Negative controls: real non-fungal genomes (#26)
 
-`scripts/hpcc/16_negative_controls.sbatch`: seven NCBI RefSeq genomes classified against the BFD index (balanced default thresholds, `gmg run`). Expected result: no fungal call.
+`analysis/gmg_validation/hpcc/16_negative_controls.sbatch`: seven NCBI RefSeq genomes classified against the BFD index (balanced default thresholds, `gmg run`). Expected result: no fungal call.
 
 | genome | group | size | status | deepest rank called | top hit (species) | ANI | shared hashes / query hashes | agreement on phylum |
 |---|---|---|---|---|---|---|---|---|

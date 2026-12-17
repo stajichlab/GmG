@@ -1,4 +1,4 @@
-# non-fungal genomes (not in the decoy panel) for the extra negative-control run (scripts/hpcc/30_stress2.sbatch); must be no_match or flagged, never a confident fungal call
+# non-fungal genomes (not in the decoy panel) for the extra negative-control run (analysis/gmg_validation/hpcc/30_stress2.sbatch); must be no_match or flagged, never a confident fungal call
 GCF_000091665.1 Methanocaldococcus jannaschii (archaeon)
 GCF_000012285.1 Sulfolobus acidocaldarius DSM 639 (archaeon)
 GCF_000025685.1 Haloferax volcanii DS2 (archaeon)

@@ -2,7 +2,7 @@
 
 Index `bfd-2026.10.3-s10000.gmgi` (the reference without the 57 ambiguous-label genomes, with the 81 decoys and the distant-decoy rerun), binary
 `a9acf5c` (#93), `known` thresholds, `gmg run --top 10`. Assemblies only. Per-input output stays on the HPCC (`GmG_runs/stress2`); the aggregates, the
-scripts (`scripts/stress2_*.py`, `scripts/fetch_small_inputs.py`, `scripts/hpcc/30_stress2.sbatch`) and the pair list
+scripts (`scripts/stress2_*.py`, `analysis/gmg_validation/fetch_small_inputs.py`, `analysis/gmg_validation/hpcc/30_stress2.sbatch`) and the pair list
 (`data/validation/stress2_pairs.tsv`) are in the repository.
 
 ## Summary
@@ -72,7 +72,7 @@ The simulated hybrid (both parent genomes in full) is called to the genus of bot
 half of its k-mers from each parent, so the containment ANI against either parent is about 0.97). The status is `ok` and no flag is raised. Real hybrids differ from this union:
 their homeologous chromosomes diverge by a few percent, so the k-mers of the two subgenomes partly coincide and the ANI to the nearest parent is higher than for a union.
 
-**Real hybrids** (`scripts/hpcc/31_real_hybrids.sbatch`, index 2026.10.4, same binary; truth = the genus of the parents). Seven NCBI assemblies of known hybrids: *Saccharomyces pastorianus*
+**Real hybrids** (`analysis/gmg_validation/hpcc/31_real_hybrids.sbatch`, index 2026.10.4, same binary; truth = the genus of the parents). Seven NCBI assemblies of known hybrids: *Saccharomyces pastorianus*
 (*S. cerevisiae* x *S. eubayanus*), *S. cerevisiae* x *S. kudriavzevii*, *S. eubayanus* (the cold-tolerant parent, not itself a hybrid), *Candida orthopsilosis* (an interspecies hybrid strain; NCBI now
 calls the genus *Lodderomyces*), a *Cryptococcus neoformans* x *C. deneoformans* hybrid, *Zygosaccharomyces parabailii* and *Verticillium longisporum*. Six are in the reference
 (four are `identical_to_reference`), so the plain run (all 7 `ok`, genus correct for 7/7 under the current names) is a lookup and says little. The test is what happens when the

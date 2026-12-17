@@ -1,10 +1,10 @@
 # RNA-seq reads, species and genus hidden from the reference (#43)
 
-Extends `reports/validation/rna_reads_*.md` (345 species-labelled BFD RNA-seq sets, `scripts/make_rna_truth.py`; each set is cleaned, normalised reads of up to 5 SRA runs of one
+Extends `reports/validation/rna_reads_*.md` (345 species-labelled BFD RNA-seq sets, `analysis/gmg_validation/make_rna_truth.py`; each set is cleaned, normalised reads of up to 5 SRA runs of one
 species). Those reports score reads of a species that is itself in the reference, so a species call is a lookup. Here the same 345 sets are classified with the sample's species
 (leave-species-out) or genus (leave-genus-out) hidden from the reference (`gmg run --sample-sheet --exclude-level species|genus`, #85; the name comes from the `expected` column;
 3 of 345 names matched no genome and hid nothing). First 100,000 and 500,000 reads, index 2026.10.3 (with decoys, 57 ambiguous-label genomes left out),
-`known` thresholds, the binary with the distant-decoy rerun (#89). Script: `scripts/hpcc/27_rna_exclusion.sbatch`; scoring with `gmg validate` and `scripts/reads_summary.py`. Per-input results on the
+`known` thresholds, the binary with the distant-decoy rerun (#89). Script: `analysis/gmg_validation/hpcc/27_rna_exclusion.sbatch`; scoring with `gmg validate` and `analysis/gmg_validation/reads_summary.py`. Per-input results on the
 HPCC (`GmG_runs/reads/rna_exclusion`).
 
 Cells: *called share / precision (calls made)*.
