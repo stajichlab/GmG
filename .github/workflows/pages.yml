@@ -47,8 +47,15 @@ jobs:
           mkdir -p idx
           gh release download "$tag" --pattern 'bfd-*.gmgi' --dir idx
           ls -la idx
+      - name: Fetch the popsketch demo bundle (release examples-popsketch-demo)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p demo
+          gh release download examples-popsketch-demo --pattern popsketch_demo_bundle.tar.gz --dir demo
+          ls -la demo
       # representatives first: the first file is the default in the dropdown
-      - run: scripts/build_site.sh _site idx/bfd-reps-*.gmgi idx/bfd-2*.gmgi
+      - run: POPSKETCH_DEMO=demo/popsketch_demo_bundle.tar.gz scripts/build_site.sh _site idx/bfd-reps-*.gmgi idx/bfd-2*.gmgi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
