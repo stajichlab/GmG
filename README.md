@@ -15,7 +15,7 @@ Given a fungal genome (or reads), guess where it belongs: phylum, class, order, 
 ANI-cluster, each with a confidence. Built for MATPredict routing, meant as a general tool.
 
 Status: working CLI and core (`gmg`), a WASM build, and a 23,669-genome BFD reference built on the HPCC.
-Results: [reports/overnight_2026-10-27.md](reports/overnight_2026-10-27.md). History: [LOG.md](LOG.md). Design: [plan.md](plan.md).
+Results: [reports/overnight_2026-10-27.md](reports/overnight_2026-10-27.md). History: [LOG.md](LOG.md). Design: [plan.md](plan.md) (current); the original plan: [docs/history/plan.md](docs/history/plan.md).
 
 ## Install
 
