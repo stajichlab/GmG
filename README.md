@@ -12,10 +12,10 @@
 [![License: MIT](https://img.shields.io/github/license/stajichlab/GmG)](LICENSE)
 
 Given a fungal genome (or reads), guess where it belongs: phylum, class, order, family, genus, species, plus an
-ANI-cluster, each with a confidence. Built for MATPredict routing, meant as a general tool.
+ANI-cluster, each with a status (`ok`, `low_confidence` or `no_match`) and the hits behind it. Built for MATPredict routing, meant as a general tool.
 
-Status: working CLI and core (`gmg`), a WASM build, and a 23,669-genome BFD reference built on the HPCC.
-Results: [reports/overnight_2026-10-27.md](reports/overnight_2026-10-27.md). History: [LOG.md](LOG.md). Design: [plan.md](plan.md).
+Status: working CLI and core (`gmg`), a WASM build, and the 2026.10.5 BFD reference (23,677 genomes, scaled 10000) built on the HPCC.
+Results: [docs/limitations.md](docs/limitations.md) and [reports/validation/](reports/validation/). History: [LOG.md](LOG.md). Design: [plan.md](plan.md), the original design, not the current one.
 
 ## Install
 
@@ -97,7 +97,7 @@ pixi run -e bio ...  # adds sourmash 4.9.4, mash 2.3, skani 0.3.2, ncbi-datasets
 | path | what |
 |---|---|
 | `crates/gmg-core` | FracMinHash sketching (sourmash-compatible), index, search, taxon calls, clustering helpers; no I/O |
-| `crates/gmg-cli` | `gmg sketch / build / guess / info / convert / cluster / bench` |
+| `crates/gmg-cli` | `gmg sketch / build / guess / run / report / validate / info / cluster / convert / bench` |
 | `crates/gmg-input` | finding FASTA/FASTQ files, naming samples, merging R1/R2 and lanes, sample sheets (shared by `gmg run` and `popsketch`) |
 | `crates/popsketch` | `popsketch run`: audit a set of read files and show coarse population structure ([docs/popsketch.md](docs/popsketch.md)) |
 | `crates/gmg-report` | report engine: standalone HTML report with inline SVG charts (no I/O; also runs in WASM) |

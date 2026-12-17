@@ -251,7 +251,7 @@ enum Cmd {
         #[arg(short, long)]
         out: PathBuf,
     },
-    /// Rewrite an index in the compact v1 (delta + varint) format
+    /// Rewrite an index in the packed v3 format (default) or the delta-coded v1 format
     #[command(
         after_long_help = "EXAMPLES\n  gmg convert bfd.gmgi -o bfd-packed.gmgi      the packed format: about 3x smaller than raw, loads fast, memory stays near the file size"
     )]
