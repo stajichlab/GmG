@@ -1,6 +1,6 @@
 # Performance, refreshed for index 2026.10.2 (2026-10-30, #49)
 
-Same questions as `performance_2026-10-28.md`, measured with `scripts/perf_native.sh` on the published indexes of release `index-2026.10.2`
+Same questions as `performance_2026-10-28.md`, measured with `analysis/gmg_validation/perf_native.sh` on the published indexes of release `index-2026.10.2`
 (full: 23,750 genomes, 213 MB; representatives: 7,529 genomes, 67 MB; both with the 81 decoy genomes) and the 17-genome golden panel
 (274 MB of sequence in gzipped FASTA, 90 MB on disk). One run per cell; wall time and peak resident memory (`/usr/bin/time`); each `gmg run` includes
 reading and decompressing the files, sketching, searching, calling and writing the TSVs (no report).
@@ -27,5 +27,5 @@ reading and decompressing the files, sketching, searching, calling and writing t
   index without decoys and are not repeated for this one), and reads (a set of 2M reads, 73 MB with the representatives index; the HPCC reads slowdown is storage, see the first report).
   The WASM build is checked for identical results on the golden panel (`reports/validation/reproducibility.md`).
 
-Reproduce: `scripts/perf_native.sh GMG FULL.gmgi REPS.gmgi PANEL_DIR` (the panel is cached by `python3 scripts/golden_check.py --fetch-only --cache DIR`);
-on the cluster `scripts/hpcc/29_perf_linux.sbatch`.
+Reproduce: `analysis/gmg_validation/perf_native.sh GMG FULL.gmgi REPS.gmgi PANEL_DIR` (the panel is cached by `python3 scripts/golden_check.py --fetch-only --cache DIR`);
+on the cluster `analysis/gmg_validation/hpcc/29_perf_linux.sbatch`.

@@ -23,7 +23,7 @@ QC flags: fragmented 38, distant_non_fungal_hit 34, short_genome 4, not_fungal 2
 
 ## Against the provider names
 
-Truth = the NCBI lineage of the provider genus (names.dmp scientific name or synonym, pinned taxdump); see scripts/score_by_name.py.
+Truth = the NCBI lineage of the provider genus (names.dmp scientific name or synonym, pinned taxdump); see analysis/gmg_validation/score_by_name.py.
 
 
 status: {'low_confidence': 151, 'ok': 394, 'no_match': 7}; 1 without a usable genus name in the taxdump.

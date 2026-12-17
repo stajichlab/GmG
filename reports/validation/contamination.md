@@ -1,6 +1,6 @@
 # Contamination spike-in (#41): bacterial and human DNA in fungal assemblies
 
-Fungal assemblies plus foreign DNA (`scripts/contam_sim.py`, `scripts/hpcc/20_contam.sbatch`): the donor is a share of the total bases, added in
+Fungal assemblies plus foreign DNA (`analysis/gmg_validation/contam_sim.py`, `analysis/gmg_validation/hpcc/20_contam.sbatch`): the donor is a share of the total bases, added in
 100 kb pieces of *E. coli* + *B. subtilis* (two genomes, ~9 Mb: at most 15% of a 40 Mb assembly without repeating sequence) or of human chromosome 20.
 Index 2026.10.2 (with decoys), `known` thresholds. Truth = the host lineage. Assemblies only; contaminated reads are not simulated. Per-genome
 results stay on the HPCC (`GmG_runs/contam`, `GmG_runs/contam_species`).

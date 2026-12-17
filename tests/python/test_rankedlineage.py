@@ -64,7 +64,7 @@ def test_select_post_freeze_end_to_end(tmp_path):
     pd.DataFrame(asm, columns=["acc", "name", "taxid", "release", "level", "total_len", "n50"]
                  ).to_csv(tmp_path / "fungi_all.tsv", sep="\t", index=False)
     out = tmp_path / "post_freeze.meta.tsv"
-    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "select_post_freeze.py"), str(tmp_path), str(out)],
+    r = subprocess.run([sys.executable, str(ROOT / "analysis" / "gmg_validation" / "select_post_freeze.py"), str(tmp_path), str(out)],
                        capture_output=True, text=True, check=True)
     assert "selected 4 assemblies" in r.stdout
     m = pd.read_csv(out, sep="\t", dtype=str, keep_default_na=False).set_index("taxid")

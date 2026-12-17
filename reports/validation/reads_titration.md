@@ -1,13 +1,13 @@
 # DNA reads: coverage titration on real paired Illumina reads (#42)
 
 Reads of ZyGoLife strains (`/bigdata/stajichlab/shared/projects/ZyGoLife/LCG/Assembly/input`, read-only: 975 paired NovaSeq 2 x 150 bp samples, 76 genera, mostly
-Mucoromycota and other early-diverging fungi, which are thin in the reference). Two strains per genus (`scripts/make_reads_sheet.py`): 120 read sets, 119 scored; truth = the NCBI
-lineage of the genus in the file name (`scripts/name_truth.py`, old genera resolved through the taxdump synonyms). **The truth is the lab's label, not a curated identification**:
+Mucoromycota and other early-diverging fungi, which are thin in the reference). Two strains per genus (`analysis/gmg_validation/make_reads_sheet.py`): 120 read sets, 119 scored; truth = the NCBI
+lineage of the genus in the file name (`analysis/gmg_validation/name_truth.py`, old genera resolved through the taxdump synonyms). **The truth is the lab's label, not a curated identification**:
 see "Labels" below. Truth phyla: Mucoromycota 67, Chytridiomycota 21, Kickxellomycota 15, Mortierellomycota 8, Blastocladiomycota 3, Basidiobolomycota 2, Entomophthoromycota 2, Ascomycota 1.
 The truth genus is in the reference for 98 of the 119 (`genus_in_ref`), not in it for 21. Species is not scored (lab species names are not curated).
 
 Each strain is classified from the first N read pairs (R1 and R2 merged into one sketch by the sample sheet), N = 3,000 ... 1,500,000 (about 0.02x ... 10x of a 45 Mb genome),
-index 2026.10.3, `known` thresholds (`scripts/hpcc/25_reads_titration.sbatch`, scoring with `gmg validate`). Per-input results on the HPCC (`GmG_runs/reads/titration`).
+index 2026.10.3, `known` thresholds (`analysis/gmg_validation/hpcc/25_reads_titration.sbatch`, scoring with `gmg validate`). Per-input results on the HPCC (`GmG_runs/reads/titration`).
 
 Cells: *called share / precision (calls made)*.
 
@@ -48,7 +48,7 @@ Cells: *called share / precision (calls made)*.
 ## Labels: reads against the assembly of the same strain
 
 The assemblies of these strains were classified in the external validation (#40, `GmG_runs/external/zygolife`). For the 46 read sets whose strain has an assembly (the strain id is the end of the file name;
-`scripts/reads_vs_assembly.py`), at 1.5M pairs: **the genus call of the reads equals the genus call of the assembly for 27 of 28 inputs with both called (0.964) and the phylum call for 42 of 46 (0.913)**.
+`analysis/gmg_validation/reads_vs_assembly.py`), at 1.5M pairs: **the genus call of the reads equals the genus call of the assembly for 27 of 28 inputs with both called (0.964) and the phylum call for 42 of 46 (0.913)**.
 Where the read call differs from the lab label (8 genus calls), **the assembly makes the same call as the reads for 7**:
 
 | lab label | reads | assembly |
@@ -74,7 +74,7 @@ GCF_965202585.1) at ANI 0.913 (182 shared hashes, 15% of the query). It is not a
 the best hit: 7 *Conidiobolus*/*Neoconidiobolus* (ANI 0.85-0.91) and 2 *Mucor hiemalis* (0.83); two of them cross the gate and are flagged `not_fungal` (ARSEF 6913 at ANI 0.9001, ARSEF 79 at 0.9055; shared
 hashes 825 and 982, 11-12% of the assembly). Chance cannot give a salp genome 10% of the k-mers of a fungus (a 4^21 k-mer space against a few hundred Mb), so the decoy shares
 real sequence with these fungi: probably fungal contaminant contigs in the *Thalia* assembly, or a conserved repeat. The consequence is that the `not_fungal` gate (ANI >= 0.90), set from test sets that had
-no Entomophthoromycota, gives a **false `not_fungal` on a real fungus for the thin clade Entomophthoromycota** (3 inputs here: 2 assemblies and 1 read set, all *Conidiobolus*-type). **Test** (`scripts/hpcc/28_thalia_check.sbatch`: the 9 assemblies and the reads set classified with and without that decoy, `--exclude-ids`, index 2026.10.3): hiding the decoy removes
+no Entomophthoromycota, gives a **false `not_fungal` on a real fungus for the thin clade Entomophthoromycota** (3 inputs here: 2 assemblies and 1 read set, all *Conidiobolus*-type). **Test** (`analysis/gmg_validation/hpcc/28_thalia_check.sbatch`: the 9 assemblies and the reads set classified with and without that decoy, `--exclude-ids`, index 2026.10.3): hiding the decoy removes
 the false `not_fungal` and the Chordata phylum for all three inputs (ARSEF 6913, ARSEF 79 and the reads set); they become `low_confidence` calls with a fungal best hit at ANI 0.88-0.90
 (*Neocallimastix* in the reference, the nearest genus it has). The other six inputs do not change. Note that the *Thalia* genome was closer to these fungi (ANI 0.90-0.91) than any fungal genome in the reference
 (0.88-0.90): the reference has no close Entomophthoromycota. For the parent project: remove GCF_965202585.1 from the decoy panel (the panel has other animals; one salp is not needed), or check that assembly

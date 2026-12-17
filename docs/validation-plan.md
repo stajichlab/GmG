@@ -11,7 +11,7 @@ Every validation answers the same question in the same format, so results can be
   `source` (where the label comes from), `evidence` (`type_material`, `reference_genome`, `curated`, `submitter`, `assembly_label`),
   `in_bfd` (`exact`, `species`, `genus`, `none`: what the reference holds for it) and free `notes`.
 * **Run** with the production index and the default thresholds, and with `--thresholds novel` where the dataset can contain new taxa.
-* **Report** from `gmg validate RESULTS.tsv TRUTH.tsv -o DIR` (#25; writes validation.md, validation.tsv and validation.html with figures; `scripts/validate_run.py` is the reference implementation it was checked against: identical numbers on 132 table rows of 1,257 results): per rank precision with a Wilson 95% interval,
+* **Report** from `gmg validate RESULTS.tsv TRUTH.tsv -o DIR` (#25; writes validation.md, validation.tsv and validation.html with figures; `analysis/gmg_validation/validate_run.py` is the reference implementation it was checked against: identical numbers on 132 table rows of 1,257 results): per rank precision with a Wilson 95% interval,
   fraction called, recall, break-downs by clade, assembly level / depth, and whether the taxon is in the reference;
   the confusion list (top 20 wrong calls); run time and memory.
 * **Rules:** a call is *wrong* only when it disagrees with the truth at that rank; a withheld rank is not an error (it lowers
@@ -90,7 +90,7 @@ real non-fungal genomes (#26/#79).
 
 **Remaining, with protocols:**
 * *Bacterial/human contamination* at 1-30% (E. coli, B. subtilis, human are on the HPCC now): same simulator
-  (`scripts/stress_sim.py` + a donor choice), expect hashes of the donor to be absent from the fungal reference, so calls should be
+  (`analysis/gmg_validation/stress_sim.py` + a donor choice), expect hashes of the donor to be absent from the fungal reference, so calls should be
   stable; measure the species-ANI loss `(1-f)^(1/21)` and the point where species calls drop (the earlier review's open question:
   should species use containment of the reference in the query?). S.
 * *Same-phylum chimeras* (two fungi, 50:50 to 90:10, same genus / same order / different class): which taxon is reported, does
@@ -123,7 +123,7 @@ species).
 2. **Coverage titration** 0.1x-50x by subsampling (first N reads, N from the genome size): accuracy and called fraction by rank
    versus depth; the minimum depth for genus and for species. S.
 3. **Paired vs single and lane merging:** R1 only vs R1+R2 merged (the CLI merges; compare with concatenated input). S.
-4. **Real vs simulated:** compare with `scripts/sim_reads.py` (substitution-only) at the same depths; add indels and
+4. **Real vs simulated:** compare with `analysis/gmg_validation/sim_reads.py` (substitution-only) at the same depths; add indels and
    quality-dependent errors. S.
 5. **Cutoff generalisation:** the 0.99 reads cutoff was checked on one species pair; repeat leave-species-out for several
    genera with close species (Aspergillus section Fumigati, Fusarium oxysporum species complex, Candida/Nakaseomyces,

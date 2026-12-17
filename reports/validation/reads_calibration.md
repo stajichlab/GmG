@@ -1,7 +1,7 @@
 # Reads: coverage estimate and abundance cutoff (#32)
 
-Index `bfd-2026.10.4-s10000.gmgi`; `gmg` built from branch `reads-calibration` (the code of PR #109). Scripts: `scripts/hpcc/32_reads_calibration.sbatch` (cutoff comparison),
-`scripts/hpcc/33_coverage_sim.sbatch` (simulated reads of known coverage), `scripts/reads_calibration_split.py`, `scripts/reads_calibration_summary.py` (the tables below).
+Index `bfd-2026.10.4-s10000.gmgi`; `gmg` built from branch `reads-calibration` (the code of PR #109). Scripts: `analysis/gmg_validation/hpcc/32_reads_calibration.sbatch` (cutoff comparison),
+`analysis/gmg_validation/hpcc/33_coverage_sim.sbatch` (simulated reads of known coverage), `analysis/gmg_validation/reads_calibration_split.py`, `analysis/gmg_validation/reads_calibration_summary.py` (the tables below).
 Per-sample output stays on the HPCC (`GmG_runs/reads/calibration`).
 
 ## Summary and decisions
@@ -26,7 +26,7 @@ Per-sample output stays on the HPCC (`GmG_runs/reads/calibration`).
    cutoff and with `auto` too, for status, call, `n_hashes`, `shared`, `total_bases` and `coverage_est`. Paired against single-end on real reads: a merged pair is worth about twice the reads of R1 alone
    (`reads_titration.md`).
 4. **Calibration and evaluation sets.** Every sample id goes to the calibration half (`cal`: first byte of SHA-1(id) even) or the evaluation half (`eval`: odd), the same way whatever else is in the table
-   (`scripts/reads_calibration_split.py`). The choice between fixed 1, fixed 2 and auto was made on the calibration half and checked on the evaluation half; both halves tell the same story. The cutoff has no fitted
+   (`analysis/gmg_validation/reads_calibration_split.py`). The choice between fixed 1, fixed 2 and auto was made on the calibration half and checked on the evaluation half; both halves tell the same story. The cutoff has no fitted
    parameter other than the valley rule, so the split guards against choosing by the numbers that are then reported, not against over-fitting.
 
 ## A. Abundance cutoff: fixed 1, fixed 2, auto

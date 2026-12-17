@@ -1,6 +1,6 @@
 # Contaminated reads (#45, reads half): bacterial and human read pairs in fungal read sets
 
-Real fungal read pairs plus simulated foreign read pairs (`scripts/reads_spike.py`, `scripts/reads_spike_plan.py`, `scripts/hpcc/26_reads_spike.sbatch`).
+Real fungal read pairs plus simulated foreign read pairs (`analysis/gmg_validation/reads_spike.py`, `analysis/gmg_validation/reads_spike_plan.py`, `analysis/gmg_validation/hpcc/26_reads_spike.sbatch`).
 Hosts (18): 6 *Coccidioides* read sets with a species truth (*C. immitis*, *C. posadasii*; the species is in the reference) and 12 ZyGoLife read sets
 whose genus is in the reference (genus truth = the lab label resolved through the NCBI taxdump). Each host contributes its first 300,000 read pairs
 (about 2x coverage of a 40 Mb genome) plus M = 300,000 f / (100 - f) pairs simulated from *E. coli* + *B. subtilis* (9 Mb) or human chromosome 20 (64 Mb):
@@ -32,7 +32,7 @@ whose genus is in the reference (genus truth = the lab label resolved through th
 Without contamination only 1 of the 6 *Coccidioides* keeps a correct species call (sequencing errors add k-mers that are in no genome and lower the ANI: median
 0.979 against 0.995), so the species rows cannot be followed and the setting is not usable for reads. Genus: 14/14 kept up to 10% bacteria and 5% human, 12/14 from
 20% bacteria on and at 10-20% human, 11/14 at 30-50% human; `distant_non_fungal_hit` appears for 2 inputs at 50% human; no wrong genus call. Full table:
-`scripts/reads_spike_table.py` on `results_abund1.tsv`.
+`analysis/gmg_validation/reads_spike_table.py` on `results_abund1.tsv`.
 
 ## What it shows
 

@@ -23,7 +23,7 @@ QC flags: short_genome 21, fragmented 20, few_hashes 17, identical_to_reference 
 
 ## Against the provider names
 
-Truth = the NCBI lineage of the provider genus (names.dmp scientific name or synonym, pinned taxdump); see scripts/score_by_name.py.
+Truth = the NCBI lineage of the provider genus (names.dmp scientific name or synonym, pinned taxdump); see analysis/gmg_validation/score_by_name.py.
 
 
 status: {'ok': 16, 'no_match': 16, 'low_confidence': 4}; 0 without a usable genus name in the taxdump.

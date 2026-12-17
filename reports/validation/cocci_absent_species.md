@@ -1,6 +1,6 @@
 # Absent-species check for the reads species cutoff (#32)
 
-Index built from BFD without the 6 *Coccidioides immitis* genomes; the 558 *Coccidioides* read sets classified against it (`scripts/hpcc/14_reads_absent_species.sbatch`). Reads of *C. immitis* (175 sets) must not be named *C. immitis*; the only relative is *C. posadasii*.
+Index built from BFD without the 6 *Coccidioides immitis* genomes; the 558 *Coccidioides* read sets classified against it (`analysis/gmg_validation/hpcc/14_reads_absent_species.sbatch`). Reads of *C. immitis* (175 sets) must not be named *C. immitis*; the only relative is *C. posadasii*.
 
 | reads | ANI of immitis reads to posadasii (q10 / median / q90) | immitis sets named at 0.9938 / 0.99 / 0.985 / 0.98 / 0.97 (all wrongly) |
 |---|---|---|

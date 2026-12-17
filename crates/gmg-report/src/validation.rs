@@ -1,6 +1,6 @@
 //! Validation report (#25): scores the rows of a `gmg run` results.tsv against a truth table and renders the standard tables and
 //! figures (Markdown, long-format TSV, one HTML page). Pure functions, no I/O. The definitions are those of
-//! `scripts/validate_run.py` (which it replaces for new work):
+//! `analysis/gmg_validation/validate_run.py` (which it replaces for new work):
 //! * `n` = inputs with a truth value at the rank (blank truth is not scored); `called` = share of those with a call;
 //! * `precision` = correct among the calls made; `recall` = correct calls / `n` (an input without a call counts as missed);
 //! * inputs with status `error` are not scored; results without a truth row are counted and dropped.

@@ -22,3 +22,4 @@ crates/gmg-wasm/pkg-web/
 *pyc
 crates/popsketch-wasm/pkg-node/
 crates/popsketch-wasm/pkg-web/
+__pycache__/

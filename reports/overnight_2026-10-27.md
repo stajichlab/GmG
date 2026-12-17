@@ -20,8 +20,8 @@ Everything below was run, not estimated, unless marked **[est]**. Code is on bra
 | sketch file `.gsk` (with abundances), reference index (inverted hash->genomes), v0 and compact v1 format, search, per-rank calls | `gmg-core` | 12 unit tests pass |
 | CLI: `sketch`, `build`, `guess`, `info`, `convert`, `bench` (leave-one/species/genus-out, sharded, `--ref-list`) | `crates/gmg-cli` | used for everything below |
 | HPCC pipeline (SLURM) | `scripts/hpcc/` | stage 3-7 jobs ran |
-| analysis and audit | `scripts/analyze_bench.py`, `find_label_suspects.py`, `score_guess.py`, `score_reads.py`, `pick_reps.py` | |
-| external genome selection, read simulator | `scripts/select_external.py`, `sim_reads.py`, `make_sim_reads.sh` | |
+| analysis and audit | `scripts/release_checks/analyze_bench.py`, `find_label_suspects.py`, `score_guess.py`, `score_reads.py`, `pick_reps.py` | |
+| external genome selection, read simulator | `analysis/gmg_validation/select_external.py`, `sim_reads.py`, `make_sim_reads.sh` | |
 
 Speed (measured): sketching 0.37 CPU-s per 30 Mb genome (Python sourmash: ~1.2 s). Search of one query at scaled=10000 against all 23,669 genomes: ~17 ms CPU [from the 23,669-query leave-one-out in 98 s on 4 threads]. At scaled=2000: ~90 ms.
 

@@ -2,8 +2,8 @@
 
 GmG's cutoffs (ANI per rank, vote consistency, the `not_fungal` gate of 0.90, the species cutoff of 0.9938) were calibrated on one reference.
 A new release (more genomes, a newer NCBI taxonomy, genomes removed or decoys added) can move them. The rule is: **build the release, run the
-release-stability check, and re-calibrate only if a rule below fires.** The check is `scripts/release_compare.py` (exit code 3 = a rule fired); the
-runs are `scripts/hpcc/25_release_stability.sbatch` and `26_release_stability_small.sbatch` (the same binary and `known` thresholds for the old
+release-stability check, and re-calibrate only if a rule below fires.** The check is `scripts/release_checks/release_compare.py` (exit code 3 = a rule fired); the
+runs are `scripts/release_checks/25_release_stability.sbatch` and `26_release_stability_small.sbatch` (the same binary and `known` thresholds for the old
 and the new release on the 1,257 post-freeze assemblies, the IndigoAg assemblies and the held-out non-fungal genomes), the golden panel is
 `scripts/golden_check.py`.
 
@@ -24,7 +24,7 @@ and the stress tests. Record the decision, with the numbers, in `LOG.md` and in 
 ## The genus safety margin (#58; the family margin was reverted)
 
 The genus cutoff carries a margin: the stricter of its previous value and a fit at precision 0.97 instead of 0.95. The family cutoff was also moved (ANI 0.7715 to 0.8837) and **reverted** on 2026-10-30: precision +0.7-1.4 points for 6-27 points fewer family calls
-(`scripts/margin_calibration.py`, `scripts/hpcc/35_margin_calibration.sbatch`; derivation `reports/validation/margin_derivation.md`; before/after
+(`scripts/release_checks/margin_calibration.py`, `scripts/release_checks/35_margin_calibration.sbatch`; derivation `reports/validation/margin_derivation.md`; before/after
 `reports/validation/margin_validation.md`). Other ranks keep the plain 0.95 fit, species because a margin collapses its coverage (0.55 to 0.11).
 When a re-calibration is run, re-derive both: run `margin_calibration.py` with the new bench and the shipped `known` file, and copy the resulting
 `min_consistency` for genus only (the family fit is not used). The cutoffs live in `Thresholds::default()` (crates/gmg-core/src/call.rs) and

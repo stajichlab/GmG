@@ -34,18 +34,18 @@ disagreement log. The first run of this set (index 2026.10.2) is kept below as "
 
 ## Method
 
-1. `scripts/hpcc/20_truth_summary.sbatch`: `datasets summary genome taxon fungi --assembly-source RefSeq` (674 records; `type_material`,
+1. `analysis/gmg_validation/hpcc/20_truth_summary.sbatch`: `datasets summary genome taxon fungi --assembly-source RefSeq` (674 records; `type_material`,
    `refseq_category`, level, N50). `21_truth_prep.sbatch`: truth lineage from the taxid with `normalize_taxonomy.py` and the taxdump of the
-   index; link to the index genome of the same assembly by accession number (`scripts/make_truth_set.py`, list in
+   index; link to the index genome of the same assembly by accession number (`analysis/gmg_validation/make_truth_set.py`, list in
    `data/validation/truth_set.list.tsv`); sample sheets with the `ref` column (`make_truth_sheets.py`). `22_truth_fetch.sbatch`: download the genomes.
 2. `23_truth_run.sbatch`: `gmg run --sample-sheet ... --exclude-level self|species|genus` (leave-one/species/genus-out; the genome, its species or
    its genus is hidden from the reference for that query) and a plain run for the 21 outside the index. Species and genus come from the
    lineage of the hidden genome in the index. None of the 652 genomes is one of the 57 left out of the reference. One input is in the index twice
    (GCF_001792695.1) and 14 leave-one-out inputs have an identical copy under another accession (`identical_to_reference`; scoring without them
    changes no number by more than 0.003).
-3. `scripts/validate_run.py` for the tables (precision = correct among calls made; called = share of inputs with a call; Wilson 95% intervals
-   below); `scripts/review_disagreements.py` for the disagreement log; `scripts/truth_set_tables.py` for the tables here.
-4. The earlier "flag-aware" scoring (a phylum call that only names a distant decoy counted as no call, `scripts/blank_decoy_calls.py`) is no longer needed:
+3. `analysis/gmg_validation/validate_run.py` for the tables (precision = correct among calls made; called = share of inputs with a call; Wilson 95% intervals
+   below); `analysis/gmg_validation/review_disagreements.py` for the disagreement log; `analysis/gmg_validation/truth_set_tables.py` for the tables here.
+4. The earlier "flag-aware" scoring (a phylum call that only names a distant decoy counted as no call, `analysis/gmg_validation/blank_decoy_calls.py`) is no longer needed:
    on 2026.10.3 it blanks 0 of the 652 + 652 + 652 + 21 inputs, so raw and flag-aware tables are identical. The script stays for scoring older indexes.
 
 ## Results: all inputs

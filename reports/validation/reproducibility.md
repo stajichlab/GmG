@@ -10,8 +10,8 @@ input; each file pinned by SHA-256) with the calls, flags and ANI they must give
 | macOS arm64 (Apple M3), release build | `gmg run` on the panel against `expected.tsv` | 17 / 17 identical (the file was made here) |
 | Linux x86-64, GitHub Actions (ubuntu-latest) | the same, binary built from the commit under test | **17 / 17 identical** (`golden.yml`, every change under `crates/`, weekly) |
 | macOS arm64, GitHub Actions (macos-14) | the same | **17 / 17 identical** |
-| Linux x86-64, UCR HPCC, the deployed binary | the same | **17 / 17 identical** (`scripts/hpcc/28_parity_linux.sbatch`) |
-| WebAssembly (Node), current build | records of `Index.classify` against the records of `gmg run` for all 17 genomes, every field, numbers to 1e-12 relative | **17 / 17 equal** (`scripts/wasm_golden.mjs`; the CI parity test covers the synthetic inputs) |
+| Linux x86-64, UCR HPCC, the deployed binary | the same | **17 / 17 identical** (`analysis/gmg_validation/hpcc/28_parity_linux.sbatch`) |
+| WebAssembly (Node), current build | records of `Index.classify` against the records of `gmg run` for all 17 genomes, every field, numbers to 1e-12 relative | **17 / 17 equal** (`scripts/release_checks/wasm_golden.mjs`; the CI parity test covers the synthetic inputs) |
 | Python sourmash 4.9.3 (HPCC module), k = 21, scaled = 10000, seed 42 | the sorted hash set of `gmg sketch` against `sourmash sketch dna` for each genome | **17 / 17 identical hash sets** (424 to 3,394 hashes per genome; `scripts/sourmash_parity.py`) |
 | Container (ghcr.io/stajichlab/gmg) | not run here: no container runtime on the HPCC and none running on the workstation | CI builds the image and smoke-tests it; the binary inside is the Linux build above. Not independently verified on the panel |
 
