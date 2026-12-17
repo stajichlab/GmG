@@ -1,0 +1,6 @@
+# The reference indexes the Pages build publishes (scripts/fetch_web_indexes.sh reads this file; it is not served with the site).
+# To publish a new index release, edit this file and re-pin data/golden/INDEX.txt to the same representatives index
+# (the fetch script fails when the two pins differ). Lines: `release:` the release tag; `FILE sha256 HEX` one per index.
+release: index-2026.10.5
+bfd-reps-2026.10.5-s20000.gmgi sha256 0f319567f1cab17643e1daf7ffdc0e3b312bd43913e351568108d67a4a19702c
+bfd-2026.10.5-s10000.gmgi sha256 227e4fd4bb312f5c16b168be37d2bb11cbf70a91c91dc6ace966eb86e0025a40
