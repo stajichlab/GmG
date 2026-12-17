@@ -12,10 +12,12 @@
 [![License: MIT](https://img.shields.io/github/license/stajichlab/GmG)](LICENSE)
 
 Given a fungal genome (or reads), guess where it belongs: phylum, class, order, family, genus, species, plus an
-ANI-cluster, each with a confidence. Built for MATPredict routing, meant as a general tool.
+ANI-cluster, each with a status (`ok`, `low_confidence` or `no_match`) and the hits behind it. Built for MATPredict routing, meant as a general tool.
 
 Status: working CLI and core (`gmg`), a WASM build, and a 23,669-genome BFD reference built on the HPCC.
 Results: [reports/overnight_2026-10-27.md](reports/overnight_2026-10-27.md). History: [LOG.md](LOG.md). Design: [plan.md](plan.md) (current); the original plan: [docs/history/plan.md](docs/history/plan.md).
+Status: working CLI and core (`gmg`), a WASM build, and the 2026.10.5 BFD reference (23,677 genomes, scaled 10000) built on the HPCC.
+Results: [docs/limitations.md](docs/limitations.md) and [reports/validation/](reports/validation/). History: [LOG.md](LOG.md). Design: [plan.md](plan.md), the original design, not the current one.
 
 ## Install
 
@@ -49,7 +51,7 @@ build it from a checkout with `pixi run cargo build --release -p popsketch` (wri
 docker run --rm -v "$PWD:/data" ghcr.io/stajichlab/gmg:latest run /data/genomes --index /data/bfd.gmgi -o /data/results
 ```
 
-**In the browser:** <https://gmg.fungalgenomes.org/> runs the same code as WebAssembly on your computer; nothing is uploaded ([docs/web.md](docs/web.md)).
+**In the browser:** <https://gmg.fungalgenomes.org/> runs the same code as WebAssembly on your computer. Your sequence files and results are not uploaded. The page counts visits and Classify presses with GoatCounter, and looks up an accession at NCBI or ENA only when you ask ([docs/web.md](docs/web.md)).
 
 **A reference index** is needed for `run` and `guess`. Indexes are released separately from the code
 ([index-distribution.md](docs/index-distribution.md)): `bfd-reps-*-s20000.gmgi` (about 67 MB, fast, fewer species calls) or the full `bfd-*-s10000.gmgi` (about 213 MB):
@@ -97,7 +99,7 @@ pixi run -e bio ...  # adds sourmash 4.9.4, mash 2.3, skani 0.3.2, ncbi-datasets
 | path | what |
 |---|---|
 | `crates/gmg-core` | FracMinHash sketching (sourmash-compatible), index, search, taxon calls, clustering helpers; no I/O |
-| `crates/gmg-cli` | `gmg sketch / build / guess / info / convert / cluster / bench` |
+| `crates/gmg-cli` | `gmg sketch / build / guess / run / report / validate / info / cluster / convert / bench` |
 | `crates/gmg-input` | finding FASTA/FASTQ files, naming samples, merging R1/R2 and lanes, sample sheets (shared by `gmg run` and `popsketch`) |
 | `crates/popsketch` | `popsketch run`: audit a set of read files and show coarse population structure ([docs/popsketch.md](docs/popsketch.md)) |
 | `crates/gmg-report` | report engine: standalone HTML report with inline SVG charts (no I/O; also runs in WASM) |

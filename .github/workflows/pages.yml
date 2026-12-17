@@ -38,14 +38,11 @@ jobs:
           cache: true
       - run: pixi run wasm
       - run: pixi run popsketch-wasm
-      - name: Fetch the representatives and full indexes of the newest index release
+      - name: Fetch the representatives and full indexes pinned in data/pages/INDEX.txt (SHA-256 checked, pinned to the golden panel's index)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=$(gh release list --limit 30 --json tagName -q '.[].tagName' | grep '^index-' | sort -r | head -1)
-          echo "index release: $tag"
-          mkdir -p idx
-          gh release download "$tag" --pattern 'bfd-*.gmgi' --dir idx
+          scripts/fetch_web_indexes.sh idx
           ls -la idx
       - name: Fetch the popsketch demo bundle (release examples-popsketch-demo)
         env:

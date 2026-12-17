@@ -19,7 +19,7 @@ pub struct Thresholds {
 }
 
 impl Default for Thresholds {
-    /// The `balanced` set: calibrated on BFD (23,669 genomes, scaled=10000) to ~95% precision per rank for the common case that
+    /// The `balanced` set (the CLI's `known` default; `data/thresholds/bfd_s10000.balanced.json` is the same set without `tentative_genus_min_ani`): calibrated on BFD (23,669 genomes, scaled=10000) to ~95% precision per rank for the common case that
     /// the reference holds close relatives (species/genus from leave-one-out, family and above from leave-species-out), with the genus
     /// cutoff raised from ANI 0.7765 to 0.90 so that a genus absent from the reference is named for 18% of queries instead of 58%
     /// (`reports/validation/novelty_curve.md`, issue #57); the 0.7765-0.90 band is kept as `tentative_genus`.
