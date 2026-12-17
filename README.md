@@ -33,7 +33,7 @@ python -c "import gmg; print(gmg.__version__)"
 **Command-line binary** (Linux x86_64 and macOS Apple Silicon), from the [latest release](https://github.com/stajichlab/GmG/releases/latest):
 
 ```
-V=v0.3.1; P=osx-arm64                  # or P=linux-64
+V=v0.3.2; P=osx-arm64                  # or P=linux-64
 curl -fsSLO https://github.com/stajichlab/GmG/releases/download/$V/gmg-$V-$P.tar.gz
 curl -fsSLO https://github.com/stajichlab/GmG/releases/download/$V/gmg-$V-$P.tar.gz.sha256
 shasum -a 256 -c gmg-$V-$P.tar.gz.sha256     # on Linux: sha256sum -c
