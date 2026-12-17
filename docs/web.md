@@ -1,5 +1,12 @@
 # Web app
 
+## What leaves the browser
+
+- **Never:** your sequence files, the sketches made from them, and the results.
+- **Page visits and Classify presses:** counted by GoatCounter (script self-hosted in `web/vendor/goatcounter-count.js`, ISC licence, unmodified). The count is one event per press, with nothing about the files. The page also reads the public count for the Classify button; counting can be blocked without affecting the analysis.
+- **Accessions you type:** sent to NCBI (datasets API) only when you press *Fetch from NCBI*; run accessions for popsketch go to ENA only when you ask for them.
+- **Examples:** the *Try an example* buttons download the example assemblies from NCBI.
+
 `web/` is a static page that runs GmG in the browser: the same Rust code as the `gmg` command line, compiled to WebAssembly
 (`crates/gmg-wasm`). Files are sketched on your computer and never uploaded. Results (records, `results.tsv`, `hits.tsv`
 and the report) are identical to `gmg run` for the same inputs and index (floating-point values agree to the last digit or
