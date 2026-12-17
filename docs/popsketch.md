@@ -65,7 +65,7 @@ Every flag is relative to the cohort; nothing needs a reference. Each flag carri
 
 ## Clusters
 
-Samples are clustered by average linkage on 1 - ANI. The cut is made where the merge heights jump most, and is called **clear** only if that jump is at least `--min-floors` (default 3) times the noise floor. Otherwise the report lists the top candidate cuts and no cluster is assigned (use `--k N` or `--cut D`). If everything merges below the noise floor, the set is one population. The report also gives the probability of a gap ratio this large in a population with no structure: the largest-gap ratio alone is at least 2 in about 60% of structureless populations, so it is shown but is not the gate.
+Samples are clustered by average linkage on 1 - ANI. The cut is made where the merge heights jump most, and is called **clear** only if that jump is at least `--min-floors` (default 3) times the noise floor. Otherwise the report lists the top candidate cuts and no cluster is assigned (use `--clusters N` or `--cut D`). If everything merges below the noise floor, the set is one population. The report also gives the probability of a gap ratio this large in a population with no structure: the largest-gap ratio alone is at least 2 in about 60% of structureless populations, so it is shown but is not the gate.
 
 ## Resolution
 
@@ -223,7 +223,7 @@ Tests: `crates/popsketch/src/species_match.rs` (verdict logic), `scripts/test_po
 
 ## Key options
 
-`-k` (21), `-s/--scaled` (200), `--max-bases`, `--r1-only`, `--min-cov`, `--max-samples`, `--flagged`, `--index`, `--ordination`, `--components`, `--k`, `--cut`, `--min-floors`, `--no-tree`, `--root`, `--tree-floor`, `--floor-samples`, `--collapse`, `--collapse-within`, `--bitset-max-gib`, `--from-sketches`, `--target-cov`, `--size-z`, `--size-floor`, `--shoulder-z`, `--no-pca`, `--dapc-pcs`, `--strata`, `--permutations`, `--compare-tree`, `--compare-pcs`, `--report-format`, `--resume`, `--threads`. `popsketch demo` writes a simulated example. See `popsketch run --help`.
+`-k` (21), `-s/--scaled` (200), `--max-bases`, `--r1-only`, `--min-cov`, `--max-samples`, `--flagged`, `--index`, `--ordination`, `--components`, `--clusters` (old name `--k`), `--cut`, `--min-floors`, `--no-tree`, `--root`, `--tree-floor`, `--floor-samples`, `--collapse`, `--collapse-within`, `--bitset-max-gib`, `--from-sketches`, `--target-cov`, `--size-z`, `--size-floor`, `--shoulder-z`, `--no-pca`, `--dapc-pcs`, `--strata`, `--permutations`, `--compare-tree`, `--compare-pcs`, `--report-format`, `--resume`, `--threads`. `popsketch demo` writes a simulated example. See `popsketch run --help`.
 
 ## Validation on real read sets
 

@@ -58,27 +58,12 @@ impl Index {
 
     /// Choose a built-in threshold set: "known" (default), "permissive", "novel" or "markers" (FusariumID marker index).
     fn use_thresholds(&mut self, name: &str) -> PyResult<()> {
-        let text = match name {
-            "known" => None,
-            "permissive" => Some(include_str!(
-                "../../../data/thresholds/bfd_s10000.permissive.json"
-            )),
-            "novel" => Some(include_str!(
-                "../../../data/thresholds/bfd_s10000.novel.json"
-            )),
-            "markers" => Some(include_str!(
-                "../../../data/thresholds/fusariumid_markers.json"
-            )),
-            other => {
-                return Err(PyValueError::new_err(format!(
-                    "unknown threshold set '{other}' (known, permissive, novel, markers)"
-                )))
-            }
-        };
-        self.th = match text {
-            None => Thresholds::default(),
-            Some(t) => Thresholds::from_json_str(t).map_err(PyValueError::new_err)?,
-        };
+        self.th = Thresholds::builtin(name).ok_or_else(|| {
+            PyValueError::new_err(format!(
+                "unknown threshold set '{name}' ({})",
+                gmg_core::BUILTIN_THRESHOLD_NAMES.join(", ")
+            ))
+        })?;
         self.th_name = name.to_string();
         Ok(())
     }

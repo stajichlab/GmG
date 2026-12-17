@@ -49,20 +49,8 @@ impl Index {
 
     /// Choose a built-in threshold set: `known` (default), `permissive` or `novel`.
     pub fn use_thresholds(&mut self, name: &str) -> Result<(), JsError> {
-        let text = match name {
-            "known" => None,
-            "permissive" => Some(include_str!(
-                "../../../data/thresholds/bfd_s10000.permissive.json"
-            )),
-            "novel" => Some(include_str!(
-                "../../../data/thresholds/bfd_s10000.novel.json"
-            )),
-            other => return Err(JsError::new(&format!("unknown threshold set '{other}'"))),
-        };
-        self.th = match text {
-            None => Thresholds::default(),
-            Some(t) => Thresholds::from_json_str(t).map_err(|e| JsError::new(&e))?,
-        };
+        self.th = Thresholds::builtin(name)
+            .ok_or_else(|| JsError::new(&format!("unknown threshold set '{name}'")))?;
         self.th_name = name.to_string();
         Ok(())
     }
