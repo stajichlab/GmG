@@ -49,7 +49,7 @@ build it from a checkout with `pixi run cargo build --release -p popsketch` (wri
 docker run --rm -v "$PWD:/data" ghcr.io/stajichlab/gmg:latest run /data/genomes --index /data/bfd.gmgi -o /data/results
 ```
 
-**In the browser:** <https://gmg.fungalgenomes.org/> runs the same code as WebAssembly on your computer; nothing is uploaded ([docs/web.md](docs/web.md)).
+**In the browser:** <https://gmg.fungalgenomes.org/> runs the same code as WebAssembly on your computer. Your sequence files and results are not uploaded. The page counts visits and Classify presses with GoatCounter, and looks up an accession at NCBI or ENA only when you ask ([docs/web.md](docs/web.md)).
 
 **A reference index** is needed for `run` and `guess`. Indexes are released separately from the code
 ([index-distribution.md](docs/index-distribution.md)): `bfd-reps-*-s20000.gmgi` (about 67 MB, fast, fewer species calls) or the full `bfd-*-s10000.gmgi` (about 213 MB):
