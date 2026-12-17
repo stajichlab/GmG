@@ -12,6 +12,8 @@ rm -rf "$out"; mkdir -p "$out/pkg" "$out/pkg-ps" "$out/index" "$out/examples"
 cp "$root"/web/*.html "$root"/web/*.js "$root"/web/*.css "$out/"
 cp -r "$root"/web/vendor "$out/vendor"
 cp "$root"/examples/examples.tsv "$out/examples/"
+# the simulated popsketch demo bundle is a release asset (examples-popsketch-demo), not in git: pages.yml downloads it and passes its path
+if [ -n "${POPSKETCH_DEMO:-}" ]; then cp "$POPSKETCH_DEMO" "$out/examples/popsketch_demo_bundle.tar.gz"; fi
 cp "$root"/crates/gmg-wasm/pkg-web/gmg_wasm.js "$root"/crates/gmg-wasm/pkg-web/gmg_wasm_bg.wasm "$out/pkg/"
 cp "$root"/crates/popsketch-wasm/pkg-web/popsketch_wasm.js "$root"/crates/popsketch-wasm/pkg-web/popsketch_wasm_bg.wasm "$out/pkg-ps/"
 python3 - "$out" "$@" <<'PY'
