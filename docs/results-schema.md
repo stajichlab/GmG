@@ -117,3 +117,13 @@ Each affected record in `results.jsonl` gets `excluded: {level, n_genomes}`, and
 ### Input from a pipe and subsampling
 
 `gmg guess -` reads one FASTA/FASTQ from standard input (gzip is detected from the bytes; the sample id is `stdin`), e.g. `curl -s URL | gmg guess --index ix.gmgi -`. The global `--max-bases N` stops reading each input file after the record that reaches N bases (a cheap subsample of the start of a file; `--max-reads` counts records). `gmg run` takes `-` too, next to files and directories (once; the row id is `stdin`): `curl -s URL | gmg run - --index ix.gmgi -o out/`. Standard input has no file name, so FASTQ needs `--kind reads` (otherwise it is refused with error code `stdin`); `--checksums` skips it.
+
+## Two ANI definitions
+
+The repository uses two ANI estimates, and they are not interchangeable:
+
+- **`gmg` (classification, `ani` column):** the containment of the query in a reference genome, `containment_query^(1/k)`, where `containment_query` is the fraction of the query's sketch hashes found in the reference. It is the query-side containment, not the maximum of the two directions (`crates/gmg-core/src/call.rs`).
+- **`popsketch` (distances, clusters, `--index` table):** intersection / min(|A|, |B|), the larger of the two containments. It is the maximum containment of the pair, so it is never lower than the query-side value for either direction. This is the measure behind the clustering, tree and `1 - ANI` cut (`crates/popsketch/src/dist.rs`).
+
+Both are estimates from FracMinHash sketches at k = 21. A number from one tool is not directly comparable with a number from the other, and `popsketch --index` reports both kinds in one table.
+
