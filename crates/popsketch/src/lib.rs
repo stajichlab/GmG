@@ -6,6 +6,7 @@ pub mod check;
 pub mod cluster;
 pub mod collapse;
 pub mod compare;
+pub mod confound;
 pub mod dapc;
 #[cfg(feature = "native")]
 pub mod demo;
