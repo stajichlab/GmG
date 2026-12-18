@@ -30,5 +30,5 @@ This note says what the code does now. The original 2026-10-27 plan, with its ti
 
 ## Open decisions
 
-- Whether `STATUS.md` is deleted or regenerated, and what replaces it.
+- Current state is kept in the release notes and [docs/README.md](docs/README.md); `STATUS.md` was deleted (it was stale).
 - Whether the release-checklist lists every file that carries a version or an index name (see [docs/releasing.md](docs/releasing.md)).
