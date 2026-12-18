@@ -11,6 +11,8 @@
 [![Container](https://img.shields.io/badge/container-ghcr.io%2Fstajichlab%2Fgmg-blue)](https://github.com/stajichlab/GmG/pkgs/container/gmg)
 [![License: MIT](https://img.shields.io/github/license/stajichlab/GmG)](LICENSE)
 
+Code is MIT ([LICENSE](LICENSE)). Index releases and the threshold and label tables are CC0 ([LICENSE-DATA.md](LICENSE-DATA.md)).
+
 Given a fungal genome (or reads), guess where it belongs: phylum, class, order, family, genus, species, plus an
 ANI-cluster, each with a status (`ok`, `low_confidence` or `no_match`) and the hits behind it. Built for MATPredict routing, meant as a general tool.
 
