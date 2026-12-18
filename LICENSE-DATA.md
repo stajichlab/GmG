@@ -9,4 +9,4 @@ This does not cover:
 - the sequences and metadata of the genomes in the index, which keep the terms of their sources (NCBI and the submitters). NCBI's policies apply to its records; see the index manifest for the accession list and source of each genome;
 - third-party tables included in the repository, which keep their own licences. Those are being listed under #240.
 
-Citation: cite the repository and the release tag (for example `index-2026.10.5`) until a citation file is added.
+Citation: see [CITATION.cff](CITATION.cff) for the software. For an index, cite the release tag it came from (for example `index-2026.10.5`).

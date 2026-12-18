@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use GmG, please cite the repository and the release you used."
+title: "GmG: genome-to-species identification from k-mer sketches, and popsketch for population sketches"
+type: software
+authors:
+  - family-names: Stajich
+    given-names: Jason
+    affiliation: "University of California, Riverside"
+repository-code: "https://github.com/stajichlab/GmG"
+license: MIT
+version: "0.3.2"
+date-released: "2026-11-04"
+keywords:
+  - fungi
+  - species identification
+  - FracMinHash
+  - k-mer sketches
+  - population genomics
