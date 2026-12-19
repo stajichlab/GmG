@@ -57,7 +57,7 @@ What this means in practice:
 * A called genus or family is right for about 95% of queries, but for a typical taxon it is right less often than that: the taxa with many genomes dominate the average, and the small, thinly sampled taxa are called less accurately.
 * The cutoffs are uncertain. Resampling taxa moves the genus cutoff across 0.95-0.995 and the phylum cutoff across 0.82-0.86. The shipped values are quoted to four digits, but the digits beyond the second decimal are not supported.
 * Species calls are withheld by the calibration, so no species threshold meets the target in this data.
-* Limiting each taxon to a fixed number of queries when fitting (`GMG_CAP` in `scripts/release_checks/analyze_bench.py`) was tested with 5 and 50 per taxon. With 5, most ranks are withheld; with 50, family and genus are withheld and the phylum, class and order cutoffs fall. No cap is the default until the comparison in #224 is settled.
+* Limiting each taxon to a fixed number of queries when fitting (`GMG_CAP` in `scripts/release_checks/analyze_bench.py`) was tested with 5, 20, 35, 50, 70 and 100 per taxon. With 5, most ranks are withheld; from 20 up, family and genus are withheld and the phylum, class and order cutoffs stay near their uncapped values. Caps of 20, 35, 50, 70 and 100 were also tested: each one withholds family and genus, and the cap helps phylum precision (macro over taxa) but lowers class. No cap is the default (decided); the cap stays available as `GMG_CAP` for analysis.
 
 ## Where it is weaker
 
