@@ -3,7 +3,7 @@
 ## What leaves the browser
 
 - **Never:** your sequence files, the sketches made from them, and the results.
-- **Page visits and Classify presses:** counted by GoatCounter (script self-hosted in `web/vendor/goatcounter-count.js`, ISC licence, unmodified). The count is one event per press, with nothing about the files. The page also reads the public count for the Classify button; counting can be blocked without affecting the analysis.
+- **Page visits and Classify presses:** counted by GoatCounter, account `hyphaltip` (decision: kept; no project account) (script self-hosted in `web/vendor/goatcounter-count.js`, ISC licence, unmodified). The count is one event per press, with nothing about the files. The page also reads the public count for the Classify button; counting can be blocked without affecting the analysis.
 - **Accessions you type:** sent to NCBI (datasets API) only when you press *Fetch from NCBI*; run accessions for popsketch go to ENA only when you ask for them.
 - **Examples:** the *Try an example* buttons download the example assemblies from NCBI.
 
