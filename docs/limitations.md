@@ -39,6 +39,26 @@ GmG compares the k-mer content of an input with a reference collection and repor
 
 Precision is the share of calls made that are correct; "called" is the share of inputs that get a call. Confidence intervals and per-clade tables are in the validation reports.
 
+## Calibration: per-taxon precision and cutoff uncertainty (#224)
+
+The cutoffs are fitted to the precision of calls counted per query: each query weighs one. BFD is uneven (*S. cerevisiae* 1,309 genomes, *C. auris* 952, *F. oxysporum* 814, and many species with one genome), so the per-query number is set mostly by a few large, near-clonal species. Until the fitting is settled, read the numbers as follows (release 2026.10.5, s10000, all 23,597 queries, leave-one-out / leave-species-out / leave-genus-out pooled as in `analyze_bench.py`, uncapped):
+
+| rank | per query precision at the cutoff | macro over taxa (each species or genus weighs 1) | macro over phyla | 5th to 95th percentile of the cutoff over resamples of taxa |
+|---|---|---|---|---|
+| phylum | 0.954 | 0.58 (12 taxa) | 0.58 | 0.82 to 0.86 |
+| class | 0.954 | 0.96 (22 taxa) | 0.99 | 0.83 to 0.94 |
+| order | 0.961 | 0.93 (54 taxa) | 0.99 | 0.92 to 0.94 |
+| family | 0.960 | 0.71 (63 taxa) | 0.65 | 0.94 to 0.99 |
+| genus | 0.950 | 0.73 (293 taxa) | 0.76 | 0.95 to 0.995 |
+| species | withheld | | | |
+
+What this means in practice:
+
+* A called genus or family is right for about 95% of queries, but for a typical taxon it is right less often than that: the taxa with many genomes dominate the average, and the small, thinly sampled taxa are called less accurately.
+* The cutoffs are uncertain. Resampling taxa moves the genus cutoff across 0.95-0.995 and the phylum cutoff across 0.82-0.86. The shipped values are quoted to four digits, but the digits beyond the second decimal are not supported.
+* Species calls are withheld by the calibration, so no species threshold meets the target in this data.
+* Limiting each taxon to a fixed number of queries when fitting (`GMG_CAP` in `scripts/release_checks/analyze_bench.py`) was tested with 5 and 50 per taxon. With 5, most ranks are withheld; with 50, family and genus are withheld and the phylum, class and order cutoffs fall. No cap is the default until the comparison in #224 is settled.
+
 ## Where it is weaker
 
 * **Clades that are thin in the reference** (small phyla such as Neocallimastigomycota, Basidiomycota genus precision 0.942 before the balanced default, 0.984 after it): fewer calls, and calls are more often shallow. Clade-aware cutoffs were tried (#58, `reports/validation/clade_calibration.md`); a genus safety margin (vote consistency 0.9) was applied instead; the family margin was tried and reverted (`margin_validation.md`); the small phyla remain a reference-coverage limit.
