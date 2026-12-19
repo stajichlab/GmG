@@ -480,6 +480,13 @@ pub fn qc_flags(
         if st.n50 < 10_000 {
             f.push("fragmented");
         }
+        // reads in a FASTA file are scored as an assembly (#226): many short records whose total is several times the
+        // estimated genome size is a read set, which the cutoffs for assemblies do not describe (use --kind reads)
+        if let Some((est, _)) = size {
+            if st.n_records >= 1000 && st.n50 < 5_000 && (st.total_len as f64) > 3.0 * est * 1e6 {
+                f.push("read_like_fasta");
+            }
+        }
         if st.total_len > 0 && st.non_acgt as f64 / st.total_len as f64 > 0.05 {
             f.push("high_N");
         }
@@ -930,5 +937,41 @@ mod routing_hint_tests {
             (h["usable"].clone(), h["reason"].clone()),
             (json!(false), json!("error"))
         );
+    }
+}
+
+#[cfg(test)]
+mod read_like_fasta_tests {
+    use super::*;
+
+    fn stats(n_records: u64, total_len: u64, n50: u64) -> SeqStats {
+        SeqStats {
+            n_records,
+            total_len,
+            non_acgt: 0,
+            n50,
+        }
+    }
+
+    #[test]
+    fn many_short_records_several_times_the_genome_are_flagged() {
+        let range = (1.0, 100.0, String::new());
+        // 26,667 reads of 150 bp (4 Mb) against an estimated 1 Mb genome
+        let f = qc_flags("assembly", &stats(26_667, 4_000_000, 150), 5_000, None, Some((1.0, &range)));
+        assert!(f.contains(&"read_like_fasta"), "{f:?}");
+    }
+
+    #[test]
+    fn a_genome_is_not_flagged() {
+        let range = (1.0, 100.0, String::new());
+        let f = qc_flags("assembly", &stats(40, 40_000_000, 900_000), 5_000, None, Some((40.0, &range)));
+        assert!(!f.contains(&"read_like_fasta"), "{f:?}");
+    }
+
+    #[test]
+    fn a_draft_with_few_records_is_not_read_like() {
+        let range = (1.0, 100.0, String::new());
+        let f = qc_flags("assembly", &stats(300, 4_000_000, 4_000), 5_000, None, Some((1.0, &range)));
+        assert!(!f.contains(&"read_like_fasta"), "{f:?}");
     }
 }
