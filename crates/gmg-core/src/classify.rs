@@ -957,21 +957,39 @@ mod read_like_fasta_tests {
     fn many_short_records_several_times_the_genome_are_flagged() {
         let range = (1.0, 100.0, String::new());
         // 26,667 reads of 150 bp (4 Mb) against an estimated 1 Mb genome
-        let f = qc_flags("assembly", &stats(26_667, 4_000_000, 150), 5_000, None, Some((1.0, &range)));
+        let f = qc_flags(
+            "assembly",
+            &stats(26_667, 4_000_000, 150),
+            5_000,
+            None,
+            Some((1.0, &range)),
+        );
         assert!(f.contains(&"read_like_fasta"), "{f:?}");
     }
 
     #[test]
     fn a_genome_is_not_flagged() {
         let range = (1.0, 100.0, String::new());
-        let f = qc_flags("assembly", &stats(40, 40_000_000, 900_000), 5_000, None, Some((40.0, &range)));
+        let f = qc_flags(
+            "assembly",
+            &stats(40, 40_000_000, 900_000),
+            5_000,
+            None,
+            Some((40.0, &range)),
+        );
         assert!(!f.contains(&"read_like_fasta"), "{f:?}");
     }
 
     #[test]
     fn a_draft_with_few_records_is_not_read_like() {
         let range = (1.0, 100.0, String::new());
-        let f = qc_flags("assembly", &stats(300, 4_000_000, 4_000), 5_000, None, Some((1.0, &range)));
+        let f = qc_flags(
+            "assembly",
+            &stats(300, 4_000_000, 4_000),
+            5_000,
+            None,
+            Some((1.0, &range)),
+        );
         assert!(!f.contains(&"read_like_fasta"), "{f:?}");
     }
 }
