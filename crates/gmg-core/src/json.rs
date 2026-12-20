@@ -49,13 +49,14 @@ pub fn guess_json(index: &RefIndex, g: &Guess, query: &str, top: usize) -> Value
 }
 
 /// Keys a threshold file may carry; any other key is an error unless it starts with `_` (a comment, e.g. `_note`).
-const THRESHOLD_KEYS: [&str; 6] = [
+const THRESHOLD_KEYS: [&str; 7] = [
     "min_shared",
     "min_ani",
     "min_consistency",
     "margin",
     "top_n",
     "tentative_genus_min_ani",
+    "max_ref_bp",
 ];
 
 impl Thresholds {
@@ -128,6 +129,11 @@ impl Thresholds {
                 .as_f64()
                 .ok_or_else(|| bad("tentative_genus_min_ani", "a number"))?;
         }
+        if let Some(t) = obj.get("max_ref_bp") {
+            th.max_ref_bp = t
+                .as_f64()
+                .ok_or_else(|| bad("max_ref_bp", "a number (base pairs)"))?;
+        }
         Ok(th)
     }
 }
@@ -178,6 +184,10 @@ mod tests {
         assert_eq!(th.margin, 0.02);
         assert_eq!(th.top_n, 7);
         assert_eq!(th.tentative_genus_min_ani, 2.0);
+        let capped = Thresholds::from_json_str(r#"{"max_ref_bp": 1e8}"#).unwrap();
+        assert_eq!(capped.max_ref_bp, 1e8);
+        assert!(Thresholds::from_json_str(r#"{"max_ref_bp": "big"}"#).is_err());
+        assert!(Thresholds::default().max_ref_bp.is_infinite());
     }
 
     #[test]
