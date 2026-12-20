@@ -31,6 +31,49 @@ When a re-calibration is run, re-derive both: run `margin_calibration.py` with t
 `data/thresholds/bfd_s10000.{known,balanced}.json` (a unit test keeps the two equal), not in the index: changing them needs a new binary, not an index rebuild or a
 new release asset.
 
+## Low-ANI gate: shared hashes and reference size (#227)
+
+The fixed gate accepts a call at phylum to family when the top hit has at least 5 shared hashes, ANI at least 0.7109 (0.7715 for family) and vote
+consistency at least the rank's cutoff. At ANI 0.71 to 0.80 a query shares only a few hashes with its best hit, so the 5-hash cut, not the ANI cut, sets
+the weakest calls. The question was whether those calls are less precise when the shared count is small, and whether the size of the reference that
+was hit explains it.
+
+Data: `gmg bench --mode log` (leave-genus-out), release 2026.10.5 at scaled 10000, all 23,597 queries (`bench/K1_macro_calibration/final/bench_log_s10000.tsv`).
+Analysis: `scripts/release_checks/gate_by_hashes.py` (test `tests/python/test_gate_by_hashes.py`). The reference size is recovered from
+`shared / containment_ref` of each reference genome. Reports on HPCC: `bench/A227_low_ani_gate/s10000_log.md` (as the bench runs) and `s10000_log_nodecoy.md` (queries whose best hit is a non-fungal decoy removed).
+
+Findings (precision of the fixed gate's calls, phylum / class / order / family):
+
+| view | phylum | class | order | family |
+|---|---:|---:|---:|---:|
+| fixed gate, bench as run (decoys included) | 0.715 (22,931 calls) | 0.674 (22,475) | 0.656 (21,049) | 0.598 (17,241) |
+| fixed gate, decoy best hits removed | 0.946 (17,273) | 0.891 (16,943) | 0.855 (16,095) | 0.778 (13,249) |
+| decoy-removed, plus reference < 10,000 hashes | 0.996 (16,322) | 0.936 (16,070) | 0.886 (15,482) | 0.800 (12,852) |
+
+1. **Reference size is the dominant term.** Above 10,000 hashes at scaled 10000 (about 100 Mb of distinct 21-mers) precision is 0.06 to 0.22 at
+   phylum to order for ANI below 0.90, and 0.86 on 7 calls at ANI 0.90 and above. Below that size it is 0.96 to 1.00 in every shared-hash bin. One
+   reference genome (GCF_000001635.27, mouse, 200,255 hashes) is the best hit of 5,412 of the 23,593 queries in the bench run; these are decoy hits (see 3).
+2. **The shared-hash dependence is mostly that effect.** Without a size control, precision rises with shared hashes (phylum 0.74 at 5-9, 0.87 at 10-19,
+   0.92 at 20-49, 0.99 at 100-499). Within references below 10,000 hashes the bins are 0.96 to 1.00 from 5 shared hashes up. Above it, 0.06 to 0.10 at
+   5 to 49 shared hashes and 0.07 at 50 to 99.
+3. **Decoys.** `gmg bench` ranks without the decoy re-call that `gmg classify` makes for distant decoy hits (`crates/gmg-core/src/classify.rs`). So the
+   bench as run overstates the decoy problem for users; the decoy-removed rows are closer to what the calls give on fungal queries, but are not
+   the classify output. Measuring the classify path on the same 23,597 queries is not done.
+4. **Chance-match expectation.** A uniform-random model of 64-bit hashes predicts about 1e-7 chance shared hashes for a 1,000-hash query against a
+   200,000-hash reference, so the excess in large references is not random chance; it is probably shared repeat or conserved sequence (not checked).
+   The expectation is therefore empirical: the ratio shared / (query hashes x reference hashes) ranks calls about as well as the reference size
+   (decoy-removed phylum, precision of the top 90% and 75% of calls: ratio 0.981 and 0.991; reference size 0.991 and 0.992; ANI 0.949 and 0.964).
+
+**Options** (not adopted; the gate is unchanged):
+* (a) Keep the fixed gate and document the reference-size effect (limitations).
+* (b) Add a reference-size cap to the calls: a hit to a reference above about 1e8 bp (n_hashes x scaled) gives no call at phylum to family. At scaled 10000
+  that is 10,000 hashes: it removes 951 of 17,273 decoy-removed phylum calls, 873 class, 613 order, 397 family, and about 9% of the removed phylum calls were right (84 of 951).
+  The cap is in bp so that it transfers across scaled values (5,000 hashes at scaled 20000). The analysis covers phylum to family only; whether the cap should apply to genus and species is not analysed.
+* The cap would have to be checked against the decoy path in `gmg classify` before it is adopted, because the decoys are the largest references in the index.
+
+**Scaled 20000:** pending. An index at scaled 20000 from the same sketches (`gmg build --scaled 20000`) and the log-mode bench are queued on HPCC
+(`bench/A227_low_ani_gate/`, jobs 33358577 and 33358578); the same script gives the scaled-20000 tables. Until then the cap in bp is a hypothesis for 20000.
+
 ## What does not need re-calibration
 
 * Adding or removing a handful of genomes (the 57 ambiguous-label genomes of 2026.10.3): run the check, expect the churn to be confined to the inputs
