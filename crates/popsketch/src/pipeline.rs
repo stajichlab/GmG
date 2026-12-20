@@ -282,6 +282,8 @@ pub struct Results {
     /// cluster of each included sample
     pub clusters: Option<Vec<usize>>,
     pub ordination: Option<Ordination>,
+    /// clusters and PCs compared with sequencing covariates (see `confound`)
+    pub confounds: Option<crate::confound::Confounds>,
     pub newick: Option<String>,
     pub collapsed: usize,
     pub label_table: Option<LabelTable>,
@@ -926,6 +928,7 @@ pub fn analyze(o: &Options, a: Analysis) -> Result<Results> {
         k_used: None,
         clusters: None,
         ordination: None,
+        confounds: None,
         newick: None,
         collapsed: 0,
         label_table: None,
@@ -1356,6 +1359,63 @@ pub fn analyze(o: &Options, a: Analysis) -> Result<Results> {
             }
         }
         tm.mark(o, "labels_tests_dapc_compare");
+        // does the structure follow the sequencing (coverage, read length, size) or a label column (#235)?
+        {
+            let qc_of = |j: usize| res.rows[res.included[j]].qc.clone();
+            let qcs: Vec<Option<crate::qc::SampleQc>> = (0..n).map(qc_of).collect();
+            let covs = vec![
+                crate::confound::Covariate {
+                    name: "k-mer coverage",
+                    values: qcs
+                        .iter()
+                        .map(|q| q.as_ref().and_then(|q| q.kmer_cov))
+                        .collect(),
+                },
+                crate::confound::Covariate {
+                    name: "mean read length",
+                    values: qcs
+                        .iter()
+                        .map(|q| {
+                            q.as_ref()
+                                .filter(|q| q.reads > 0)
+                                .map(|q| q.bases as f64 / q.reads as f64)
+                        })
+                        .collect(),
+                },
+                crate::confound::Covariate {
+                    name: "estimated size",
+                    values: qcs.iter().map(|q| q.as_ref().map(|q| q.est_mb)).collect(),
+                },
+            ];
+            let pcs: Vec<Vec<f64>> = match &res.ordination {
+                Some(ord) => (0..ord.coords.first().map_or(0, |r| r.len()))
+                    .map(|c| ord.coords.iter().map(|row| row[c]).collect())
+                    .collect(),
+                None => Vec::new(),
+            };
+            let clear =
+                matches!(gap.verdict, Verdict::Clear(_)) && o.k.is_none() && o.cut.is_none();
+            let conf = crate::confound::check(&covs, clusters.as_deref(), clear, &pcs);
+            res.warnings.extend(conf.warnings.iter().cloned());
+            res.confounds = Some(conf);
+            if let (Some(sc), Some(cl), Some(table)) = (&o.strata, &clusters, &res.label_table) {
+                if let Some(i) = table.columns.iter().position(|c| c == sc) {
+                    let labs = column_labels(
+                        table,
+                        &res.included
+                            .iter()
+                            .map(|&k| res.rows[k].id.clone())
+                            .collect::<Vec<String>>(),
+                        i,
+                    );
+                    if let Some(p) = crate::confound::purity(cl, &labs) {
+                        if let Some(w) = crate::confound::label_warning(sc, p) {
+                            res.warnings.push(w);
+                        }
+                    }
+                }
+            }
+        }
         res.advice = Some(advise(&dist, clusters.as_deref(), &floor));
         res.gap = Some(gap);
         res.k_used = k_used;
@@ -1712,6 +1772,7 @@ pub fn summary_json(o: &Options, r: &Results) -> Value {
                 "procrustes_top3": c.procrustes_top3, "distance_spearman_top5": c.distance_spearman_top5})),
         }),
         "advice": r.advice.as_ref().map(|a| json!({"fraction_pairs_below_floor": a.frac_pairs_below_floor, "statements": a.statements})),
+        "confounds": r.confounds.as_ref().map(|c| json!({"warnings": c.warnings, "rows": c.rows.iter().map(|x| json!({"covariate": x.covariate, "eta2": x.eta2, "pc_abs_spearman": x.pc_rho, "follows": x.follows})).collect::<Vec<_>>()})),
         "cohort_checks": r.cohort_checks.iter().map(|c| json!({"check": c.check, "ran": c.skipped.is_none(), "skipped": c.skipped})).collect::<Vec<_>>(),
         "warnings": r.warnings,
     })

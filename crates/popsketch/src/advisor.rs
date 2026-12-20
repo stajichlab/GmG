@@ -55,7 +55,7 @@ pub fn advise(d: &DistMat, clusters: Option<&[usize]>, floor: &Floor) -> Advice 
         }
     }
     let mut st = vec![format!(
-        "Technical noise floor: distance (1 - ANI) {:.5} ({}{}). Differences smaller than this are not distinguishable from re-sampling the same reads.",
+        "Technical noise floor: distance (1 - ANI) {:.5} ({}{}). Differences smaller than this are not distinguishable from re-sampling the same reads. It is a lower bound of technical noise: it does not include differences in library, instrument, read length or depth between samples, so a difference above it can still be sequencing (see the confounding check).",
         floor.value,
         if floor.source == "split_half" { "90th percentile of split-half distances of ".to_string() + &floor.n.to_string() + " samples" } else { "fixed fallback: too few read sets to split".to_string() },
         if floor.source == "split_half" { format!(", median {:.5}", floor.median) } else { String::new() }
