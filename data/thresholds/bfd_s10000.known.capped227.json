@@ -1,0 +1,31 @@
+{
+ "min_shared": [
+  5,
+  5,
+  5,
+  5,
+  5,
+  5
+ ],
+ "min_ani": [
+  0.7109,
+  0.7109,
+  0.7109,
+  0.7715,
+  0.9,
+  0.9938
+ ],
+ "min_consistency": [
+  0.5,
+  0.5,
+  0.6,
+  0.9,
+  0.9,
+  0.9
+ ],
+ "margin": 0.9,
+ "top_n": 10,
+ "tentative_genus_min_ani": 0.7765,
+ "_note": "Proposed (#227): the known set with the reference-size cap: a top hit to a reference above 1e8 bp (about 10,000 hashes at scaled 10000) at ANI below 0.90 withholds the calls (reference_too_large). Not the default; see docs/recalibration.md.",
+ "max_ref_bp": 100000000.0
+}
