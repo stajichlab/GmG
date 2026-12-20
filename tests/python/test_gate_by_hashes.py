@@ -69,3 +69,15 @@ def test_fixed_gate_calls_all_three_phylum_rows_and_cap_removes_the_chance_hits(
     assert "Fixed rule (5 shared hashes, ANI >= 0.7109, consistency >= 0.5): 4 calls, precision 0.500" in text
     # with a cap of 10,000 hashes only the two small-reference calls remain, and both are right
     assert "| 10000 | 2 | 1.000 |" in text
+
+
+def test_expectation_report_runs_on_the_fixture(tmp_path):
+    """gate_expectation.py fits on even rows and scores on odd rows; with four rows the report must still be written."""
+    write_fixture(tmp_path / "bench_log.tsv")
+    out = tmp_path / "exp.md"
+    env = {**__import__("os").environ, "GMG_SCALED": "10000"}
+    subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "release_checks" / "gate_expectation.py"), str(out),
+                    str(tmp_path / "bench_log.tsv")], check=True, capture_output=True, text=True, env=env)
+    text = out.read_text()
+    assert "phylum: fixed gate on the held-out half" in text
+    assert "| size cap |" in text

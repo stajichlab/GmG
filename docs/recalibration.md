@@ -84,7 +84,22 @@ This index has **no decoys**, so only the decoy-removed view is comparable (the 
 * **Reference size still dominates the ordering.** At 75% of phylum calls: ANI ordering 0.898, reference size 0.968, chance ratio 0.962.
 * **The shared-hash dependence is not fully explained by size at scaled 20000.** Within references below 10,000 hashes (below 2e8 bp at this scaling), phylum precision is 0.86 at 5 to 9 shared hashes, 0.90 at 10 to 19, 0.95 at 20 to 49 and 0.98 at 50 to 99. At scaled 10000 the same hash bins (below 10,000 hashes, 1e8 bp) were 0.97 to 1.00, so the comparison is not exactly like for like, but the direction is clear. So at coarser scaling a small shared-hash count is less reliable even for ordinary references, which is the scaled dependence the issue asked about. A chance-match expectation that uses the reference size and the shared count would be needed to model that, and it is not tested here.
 
-So the decision is: a reference-size cap in bp is supported at both scalings, and a shared-hash term is supported at scaled 20000 only. Nothing is adopted yet.
+**Shared-hash-plus-size expectation, tested on held-out halves** (`scripts/release_checks/gate_expectation.py`, test in `tests/python/test_gate_by_hashes.py`; reports `bench/A227_low_ani_gate/exp_s10000.md` and `exp_s20000.md`).
+Three candidate rules only remove calls from the fixed gate: a size cap in bp; a two-term rule `shared >= a + b*log10(bp/1e8)`; and the chance ratio `shared / (query hashes x reference hashes) >= c`. Each is fitted on even-indexed calls for the highest precision that keeps 90% or 75% of the calls, then scored on the odd-indexed calls. Held-out precision, phylum (calls kept in brackets):
+
+| scaling | target | fixed gate | size cap | two-term | ratio |
+|---|---|---:|---:|---:|---:|
+| 10000, decoys removed | 90% | 0.945 | 0.995 (94%) | 0.971 (94%) | 0.980 (93%) |
+| 10000, decoys removed | 75% | 0.945 | 0.996 (88%) | 0.980 (79%) | 0.986 (82%) |
+| 20000, no decoys | 90% | 0.881 | 0.948 (92%) | 0.947 (89%) | 0.946 (91%) |
+| 20000, no decoys | 75% | 0.881 | 0.992 (80%) | 0.969 (77%) | 0.983 (78%) |
+
+* **The two-term rule never beats the size cap at the same kept share.** At scaled 10000 it keeps fewer calls for less precision; at 20000 it is level or worse.
+* **The chance ratio is close behind**, and at 20000 with 75% kept it is slightly below the cap at a similar share. It is not a better expectation than reference size alone.
+* **Family is a trade-off, not a clear win.** At scaled 10000, family held-out precision at 75% kept is 0.835 for the ratio (82.6% of calls kept) against 0.811 for the cap (90.2% kept).
+* So a shared-hash term adds nothing beyond the reference-size cap at matched share, on these data. The earlier shared-hash dependence at scaled 20000 is absorbed by the size cap once the held-out calls are scored.
+
+So the decision is: a reference-size cap in bp is supported at both scalings. A shared-hash term or a chance ratio is not better than the cap on held-out data, so neither is recommended. Nothing is adopted yet.
 
 ## What does not need re-calibration
 
