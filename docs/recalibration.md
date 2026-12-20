@@ -71,8 +71,20 @@ Findings (precision of the fixed gate's calls, phylum / class / order / family):
   The cap is in bp so that it transfers across scaled values (5,000 hashes at scaled 20000). The analysis covers phylum to family only; whether the cap should apply to genus and species is not analysed.
 * The cap would have to be checked against the decoy path in `gmg classify` before it is adopted, because the decoys are the largest references in the index.
 
-**Scaled 20000:** pending. An index at scaled 20000 from the same sketches (`gmg build --scaled 20000`) and the log-mode bench are queued on HPCC
-(`bench/A227_low_ani_gate/`, jobs 33358577 and 33358578); the same script gives the scaled-20000 tables. Until then the cap in bp is a hypothesis for 20000.
+**Scaled 20000** (`bench/A227_low_ani_gate/s20000_log.md`): an index built with `gmg build --scaled 20000` from the same sketches (23,597 genomes; the 80 decoys and 10 other genomes are not in the query set and were skipped), then the log-mode bench on all 23,593 queries with a hit.
+This index has **no decoys**, so only the decoy-removed view is comparable (the as-benched s10000 view had them).
+
+| scaled 20000, no decoys | phylum | class | order | family |
+|---|---:|---:|---:|---:|
+| fixed gate | 0.883 (19,815 calls) | 0.819 (19,368) | 0.782 (18,328) | 0.731 (14,518) |
+| plus reference < 5,000 hashes (= 1e8 bp) | 0.985 (17,347) | 0.921 (16,989) | 0.865 (16,417) | 0.788 (13,426) |
+
+* **The cap transfers in bp.** 5,000 hashes at scaled 20000 is the same 1e8 bp as 10,000 hashes at scaled 10000. The phylum precision gain is 0.883 to 0.985, against 0.946 to 0.996 at scaled 10000; the baseline is lower at 20000, so the cap's gain is larger there.
+  The cap removes 2,468 phylum calls, about 17% of them right.
+* **Reference size still dominates the ordering.** At 75% of phylum calls: ANI ordering 0.898, reference size 0.968, chance ratio 0.962.
+* **The shared-hash dependence is not fully explained by size at scaled 20000.** Within references below 10,000 hashes (below 2e8 bp at this scaling), phylum precision is 0.86 at 5 to 9 shared hashes, 0.90 at 10 to 19, 0.95 at 20 to 49 and 0.98 at 50 to 99. At scaled 10000 the same hash bins (below 10,000 hashes, 1e8 bp) were 0.97 to 1.00, so the comparison is not exactly like for like, but the direction is clear. So at coarser scaling a small shared-hash count is less reliable even for ordinary references, which is the scaled dependence the issue asked about. A chance-match expectation that uses the reference size and the shared count would be needed to model that, and it is not tested here.
+
+So the decision is: a reference-size cap in bp is supported at both scalings, and a shared-hash term is supported at scaled 20000 only. Nothing is adopted yet.
 
 ## What does not need re-calibration
 
