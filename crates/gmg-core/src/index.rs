@@ -783,6 +783,26 @@ pub(crate) fn get_varint(buf: &[u8], pos: &mut usize) -> Option<u64> {
     }
 }
 
+/// The `non_fungal_phyla` list of an index manifest (empty when absent or not JSON; needs the `json` feature to be read).
+#[cfg(feature = "json")]
+pub fn non_fungal_phyla(manifest: &str) -> Vec<String> {
+    serde_json::from_str::<serde_json::Value>(manifest)
+        .ok()
+        .and_then(|v| {
+            v["non_fungal_phyla"].as_array().map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(String::from))
+                    .collect()
+            })
+        })
+        .unwrap_or_default()
+}
+
+#[cfg(not(feature = "json"))]
+pub fn non_fungal_phyla(_manifest: &str) -> Vec<String> {
+    Vec::new()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1144,24 +1164,4 @@ mod tests {
         assert_eq!(ix.genomes[0].lineage[5], "G sp. X1"); // the name is kept for display
         assert!(!ix.taxa[5].iter().any(|t| t == "G sp. X1"));
     }
-}
-
-/// The `non_fungal_phyla` list of an index manifest (empty when absent or not JSON; needs the `json` feature to be read).
-#[cfg(feature = "json")]
-pub fn non_fungal_phyla(manifest: &str) -> Vec<String> {
-    serde_json::from_str::<serde_json::Value>(manifest)
-        .ok()
-        .and_then(|v| {
-            v["non_fungal_phyla"].as_array().map(|a| {
-                a.iter()
-                    .filter_map(|x| x.as_str().map(String::from))
-                    .collect()
-            })
-        })
-        .unwrap_or_default()
-}
-
-#[cfg(not(feature = "json"))]
-pub fn non_fungal_phyla(_manifest: &str) -> Vec<String> {
-    Vec::new()
 }
