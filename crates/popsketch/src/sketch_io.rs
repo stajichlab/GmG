@@ -104,12 +104,14 @@ fn count_read(
     halves: Option<(&mut FracSketch, &mut FracSketch)>,
     counts: &mut Counts,
 ) {
+    let before = main.len();
     main.add_sequence(seq);
     if let Some((a, b)) = halves {
+        let added = &main.hashes()[before..];
         if idx & 1 == 0 {
-            a.add_sequence(seq);
+            a.add_hashes(added);
         } else {
-            b.add_sequence(seq);
+            b.add_hashes(added);
         }
     }
     counts.reads += 1;

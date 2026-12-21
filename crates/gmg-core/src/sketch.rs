@@ -19,6 +19,7 @@ pub struct FracSketch {
     seed: u64,
     max_hash: u64,
     hashes: Vec<u64>,
+    buf: Vec<u8>,
 }
 
 impl FracSketch {
@@ -29,6 +30,7 @@ impl FracSketch {
             seed,
             max_hash: max_hash_for_scaled(scaled),
             hashes: Vec::new(),
+            buf: Vec::new(),
         }
     }
 
@@ -39,8 +41,11 @@ impl FracSketch {
         if seq.len() < k {
             return;
         }
-        let fw: Vec<u8> = seq.iter().map(|b| b.to_ascii_uppercase()).collect();
-        let rc: Vec<u8> = fw.iter().rev().map(|&b| complement(b)).collect();
+        self.buf.clear();
+        self.buf.extend(seq.iter().map(|b| b.to_ascii_uppercase()));
+        let fw = &self.buf;
+        let mut krc_stack = [0u8; 64];
+        let mut krc_heap: Vec<u8>;
         let mut run = 0usize; // consecutive valid bases ending at i
         for (i, &b) in fw.iter().enumerate() {
             if matches!(b, b'A' | b'C' | b'G' | b'T') {
@@ -51,13 +56,41 @@ impl FracSketch {
             if run >= k {
                 let start = i + 1 - k;
                 let kmer = &fw[start..=i];
-                let krc = &rc[fw.len() - 1 - i..fw.len() - start];
+                let krc: &[u8] = if k <= 64 {
+                    for j in 0..k {
+                        krc_stack[j] = complement(kmer[k - 1 - j]);
+                    }
+                    &krc_stack[..k]
+                } else {
+                    krc_heap = kmer.iter().rev().map(|&c| complement(c)).collect();
+                    &krc_heap
+                };
                 let h = murmurhash3_x64_128(kmer.min(krc), self.seed).0;
                 if h <= self.max_hash {
                     self.hashes.push(h);
                 }
             }
         }
+    }
+
+    /// Hashes currently accumulated in the sketch.
+    pub fn hashes(&self) -> &[u64] {
+        &self.hashes
+    }
+
+    /// Number of hashes currently accumulated.
+    pub fn len(&self) -> usize {
+        self.hashes.len()
+    }
+
+    /// Whether any hashes have been accumulated.
+    pub fn is_empty(&self) -> bool {
+        self.hashes.is_empty()
+    }
+
+    /// Append pre-computed hashes (must be filtered to <= max_hash with the same k and seed).
+    pub fn add_hashes(&mut self, hs: &[u64]) {
+        self.hashes.extend_from_slice(hs);
     }
 
     /// Sorted, de-duplicated hashes.

@@ -1440,11 +1440,11 @@ fn tsv_cell(s: &str) -> String {
 fn write_matrix(path: PathBuf, ids: &[String], m: &[f64], n: usize, prec: usize) -> Result<()> {
     let mut s = String::from("id");
     for id in ids {
-        let _ = write!(s, "\t{id}");
+        let _ = write!(s, "\t{}", tsv_cell(id));
     }
     s.push('\n');
     for i in 0..n {
-        s.push_str(&ids[i]);
+        s.push_str(&tsv_cell(&ids[i]));
         for j in 0..n {
             let _ = write!(s, "\t{:.prec$}", m[i * n + j]);
         }
@@ -1477,7 +1477,7 @@ fn write_outputs(o: &Options, r: &Results) -> Result<()> {
                 let _ = writeln!(
                     s,
                     "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
-                    row.id,
+                    tsv_cell(&row.id),
                     row.kind,
                     row.status.as_str(),
                     flags,
@@ -1494,10 +1494,10 @@ fn write_outputs(o: &Options, r: &Results) -> Result<()> {
                     q.cov_basis,
                     f(q.size_z, 1),
                     f(q.shoulder_z, 1),
-                    ic.and_then(|c| c.species.clone().or(c.genus.clone()))
-                        .unwrap_or_default(),
-                    ic.and_then(|c| c.mixture.as_ref().map(|m| m.0.clone()))
-                        .unwrap_or_default(),
+                    tsv_cell(&ic.and_then(|c| c.species.clone().or(c.genus.clone()))
+                        .unwrap_or_default()),
+                    tsv_cell(&ic.and_then(|c| c.mixture.as_ref().map(|m| m.0.clone()))
+                        .unwrap_or_default()),
                     f(ic.and_then(|c| c.mixture.as_ref().map(|m| m.1)), 3),
                     tsv_cell(&row.files.join(","))
                 );
@@ -1506,7 +1506,7 @@ fn write_outputs(o: &Options, r: &Results) -> Result<()> {
                 let _ = writeln!(
                     s,
                     "{}\t{}\terror\t\t{}\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t{}",
-                    row.id,
+                    tsv_cell(&row.id),
                     row.kind,
                     tsv_cell(row.message.as_deref().unwrap_or("")),
                     tsv_cell(&row.files.join(","))
@@ -1574,7 +1574,12 @@ fn write_outputs(o: &Options, r: &Results) -> Result<()> {
         }
         s.push_str("\tcluster\n");
         for (i, &row) in r.included.iter().enumerate() {
-            let _ = write!(s, "{}\t{}", r.rows[row].id, r.rows[row].status.as_str());
+            let _ = write!(
+                s,
+                "{}\t{}",
+                tsv_cell(&r.rows[row].id),
+                r.rows[row].status.as_str()
+            );
             for c in 0..k {
                 let _ = write!(s, "\t{:.5}", ord.coords[i][c]);
             }
@@ -1603,7 +1608,7 @@ fn write_outputs(o: &Options, r: &Results) -> Result<()> {
             .clusters
             .as_ref()
             .map_or("NA".to_string(), |c| (c[i] + 1).to_string());
-        let _ = writeln!(s, "{}\t{cl}", r.rows[row].id);
+        let _ = writeln!(s, "{}\t{cl}", tsv_cell(&r.rows[row].id));
     }
     fs::write(o.out.join("clusters.tsv"), s)?;
     if let Some(dp) = &r.dapc {
@@ -1629,7 +1634,13 @@ fn write_outputs(o: &Options, r: &Results) -> Result<()> {
                 ),
                 None => (String::new(), ""),
             };
-            let _ = write!(s, "{}\t{label}\t{asg}\t{ok}", r.rows[row].id);
+            let _ = write!(
+                s,
+                "{}\t{}\t{}\t{ok}",
+                tsv_cell(&r.rows[row].id),
+                tsv_cell(&label),
+                tsv_cell(&asg)
+            );
             for a in 0..axes {
                 let _ = write!(s, "\t{:.4}", dp.dapc.scores[i][a]);
             }

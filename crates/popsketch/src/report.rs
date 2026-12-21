@@ -27,6 +27,7 @@ fn esc(s: &str) -> String {
         .replace('<', "&lt;")
         .replace('>', "&gt;")
         .replace('"', "&quot;")
+        .replace('\'', "&#x27;")
 }
 
 struct Pt {
@@ -1301,4 +1302,17 @@ pub fn write(o: &Options, r: &Results) -> Result<()> {
         fs::write(o.out.join("report.pdf"), render_pdf(&blocks)?)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn esc_escapes_special_characters_including_quotes() {
+        assert_eq!(
+            esc(r#"<tag attr='val' & "quote">"#),
+            "&lt;tag attr=&#x27;val&#x27; &amp; &quot;quote&quot;&gt;"
+        );
+    }
 }

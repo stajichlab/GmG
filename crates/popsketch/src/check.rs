@@ -97,9 +97,10 @@ pub const TSV_HEADER: &str = "id\test_size_mb\tgenome_mb\tsize_ratio\tkmer_cover
 impl SizeCheck {
     pub fn tsv(&self) -> String {
         let f = |x: Option<f64>| x.map_or(String::new(), |v| format!("{v:.2}"));
+        let c = |x: &str| x.replace(['\t', '\n', '\r'], " ");
         format!(
             "{}\t{:.2}\t{:.2}\t{:.3}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
-            self.id,
+            c(&self.id),
             self.est_size_mb,
             self.genome_mb,
             self.size_ratio,
@@ -111,7 +112,7 @@ impl SizeCheck {
                 Verdict::Undersampled => "undersampled",
                 Verdict::NotAssessed => "not_assessed",
             },
-            self.reasons.join("; "),
+            c(&self.reasons.join("; ")),
             f(self.read_length),
             f(self.expected_kmer_coverage)
         )
