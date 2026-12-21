@@ -13,6 +13,8 @@ the `answerable` columns, so a singleton species cannot make the tool look worse
 Calibration targets PRECISION (GMG_PRECISION, default 0.95) of the calls the tool would make, using
 features that do not depend on `scaled`: ANI (containment ANI of the top hit) and vote consistency.
 Set GMG_EXCLUDE=file (ids, one per line) to drop suspected mislabeled genomes from the queries.
+GMG_CAP=N fits with at most N queries per true taxon; GMG_BOOT sets the bootstrap resamples for the spread of each cutoff.
+The report also gives precision per query, macro over taxa and macro over phyla at the chosen cutoffs (#224).
 Pools: species = loo + los (a novel species must not get a species call); genus = los + log;
 family/order/class/phylum = log.
 """
@@ -22,6 +24,8 @@ import numpy as np
 
 RANKS = ["phylum", "class", "order", "family", "genus", "species"]
 TARGET = float(os.environ.get("GMG_PRECISION", "0.95"))
+CAP = int(os.environ.get("GMG_CAP", "0"))   # at most this many queries per true taxon when fitting (0: no cap)
+N_BOOT = int(os.environ.get("GMG_BOOT", "100"))
 META = os.environ.get("GMG_META", "/bigdata/stajichlab/shared/projects/GmG_runs/index/meta.tsv")
 
 
@@ -105,6 +109,53 @@ def best_threshold(x, target):
     return best
 
 
+# ---- per-taxon (macro) reporting, a cap per taxon, and the spread of the cutoff (#224) ----
+
+def cap_per_taxon(x, rank, cap, seed=1):
+    """At most `cap` queries per true taxon of `rank` (cap 0: no cap). Keeps the taxa with many genomes from setting the cutoff."""
+    if not cap:
+        return x
+    parts = [g.sample(n=min(len(g), cap), random_state=seed) for _, g in x.groupby(f"{rank}_true", sort=True)]
+    return pd.concat(parts)
+
+
+def at_threshold(x, rank, min_ani, min_cons):
+    """Precision and coverage of the calls at one (min_ani, min_consistency), three ways: per query (the target's own
+    definition), macro over true taxa (each species or genus weighs 1), and macro over phyla (each phylum weighs 1)."""
+    x = x[x["voted"]]
+    sel = x[(x["cons"] >= min_cons) & (x["ani"] >= min_ani)]
+    if sel.empty:
+        return None
+    out = {"n": int(len(sel)), "coverage": float(len(sel) / max(len(x), 1)), "precision_query": float(sel["vote_ok"].mean())}
+    taxa = sel.groupby(f"{rank}_true")["vote_ok"].mean()
+    out["precision_taxon_macro"] = float(taxa.mean())
+    out["taxa"] = int(len(taxa))
+    ph = sel.groupby("phylum_true")["vote_ok"].mean()
+    out["precision_phylum_macro"] = float(ph.mean())
+    out["phyla"] = int(len(ph))
+    return out
+
+
+def threshold_spread(x, target, rank, n_boot=100, seed=1):
+    """5th, 50th and 95th percentile of the fitted min_ani when the taxa of `rank` are resampled with replacement (the
+    cutoff's uncertainty from which taxa happen to be sampled). None when there are too few taxa to resample."""
+    taxa = x[f"{rank}_true"].unique()
+    if len(taxa) < 10:
+        return None
+    rng = np.random.default_rng(seed)
+    groups = {t: g for t, g in x.groupby(f"{rank}_true")}
+    fits = []
+    for _ in range(n_boot):
+        pick = rng.choice(taxa, size=len(taxa), replace=True)
+        boot = pd.concat([groups[t] for t in pick], ignore_index=True)
+        b = best_threshold(boot, target)
+        if b is not None:
+            fits.append(b["min_ani"])
+    if len(fits) < n_boot // 2:
+        return None
+    return [float(np.percentile(fits, q)) for q in (5, 50, 95)]
+
+
 def main():
     out = sys.argv[1]
     d = load(sys.argv[2:])
@@ -143,6 +194,7 @@ def main():
     else:
         pools = {"species": ["loo", "los"], "genus": ["los", "log"], "family": ["log"], "order": ["log"], "class": ["log"], "phylum": ["log"]}
     th = dict(min_shared=[5] * 6, min_ani=[0.0] * 6, min_consistency=[0.6] * 6, margin=0.9, top_n=10)
+    macro, spread = [], []
     md.append(f"\n## calibration (precision >= {TARGET}, counting unanswerable queries as errors)\n\n| rank | pool | min_ani | min_consistency | precision | coverage | n |\n|---|---|---|---|---|---|---|")
     for i, r in enumerate(RANKS):
         frames = [rank_frame(d[d["mode"] == m], r) for m in pools[r] if (d["mode"] == m).any()]
@@ -153,14 +205,27 @@ def main():
             n = min(len(f) for f in frames)
             frames = [f.sample(n=n, random_state=1) for f in frames]
         x = pd.concat(frames)
+        x = cap_per_taxon(x, r, CAP)
         b = best_threshold(x, TARGET)
         if b:
             th["min_ani"][i] = b["min_ani"]
             th["min_consistency"][i] = b["min_consistency"]
             md.append(f"| {r} | {'+'.join(pools[r])} | {b['min_ani']:.4f} | {b['min_consistency']} | {b['precision']:.3f} | {b['coverage']:.3f} | {b['n']} |")
+            m = at_threshold(x, r, b["min_ani"], b["min_consistency"])
+            if m:
+                macro.append(f"| {r} | {m['precision_query']:.3f} | {m['precision_taxon_macro']:.3f} ({m['taxa']} taxa) | {m['precision_phylum_macro']:.3f} ({m['phyla']} phyla) |")
+            sp = threshold_spread(x, TARGET, r, n_boot=N_BOOT)
+            if sp:
+                spread.append(f"| {r} | {sp[0]:.4f} | {sp[1]:.4f} | {sp[2]:.4f} |")
         else:
             th["min_ani"][i] = 1.01   # unreachable: this rank is never called when no threshold reaches the precision target
             md.append(f"| {r} | {'+'.join(pools[r])} | (no threshold reaches the target: rank withheld) | | | | |")
+    if macro:
+        md.append(f"\nAt the chosen cutoffs, precision three ways (cap per taxon: {CAP or 'none'}):\n\n| rank | per query | macro over taxa | macro over phyla |\n|---|---|---|---|")
+        md += macro
+    if spread:
+        md.append(f"\nSpread of the fitted min_ani over {N_BOOT} bootstrap resamples of taxa (5th / median / 95th percentile):\n\n| rank | p5 | p50 | p95 |\n|---|---|---|---|")
+        md += spread
     open(out + ".md", "w").write("\n".join(md) + "\n")
     json.dump(th, open(out + ".thresholds.json", "w"), indent=1)
     print("\n".join(md))
