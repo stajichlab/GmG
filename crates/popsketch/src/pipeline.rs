@@ -282,6 +282,8 @@ pub struct Results {
     /// cluster of each included sample
     pub clusters: Option<Vec<usize>>,
     pub ordination: Option<Ordination>,
+    /// clusters and PCs compared with sequencing covariates (see `confound`)
+    pub confounds: Option<crate::confound::Confounds>,
     pub newick: Option<String>,
     pub collapsed: usize,
     pub label_table: Option<LabelTable>,
@@ -926,6 +928,7 @@ pub fn analyze(o: &Options, a: Analysis) -> Result<Results> {
         k_used: None,
         clusters: None,
         ordination: None,
+        confounds: None,
         newick: None,
         collapsed: 0,
         label_table: None,
@@ -1356,6 +1359,63 @@ pub fn analyze(o: &Options, a: Analysis) -> Result<Results> {
             }
         }
         tm.mark(o, "labels_tests_dapc_compare");
+        // does the structure follow the sequencing (coverage, read length, size) or a label column (#235)?
+        {
+            let qc_of = |j: usize| res.rows[res.included[j]].qc.clone();
+            let qcs: Vec<Option<crate::qc::SampleQc>> = (0..n).map(qc_of).collect();
+            let covs = vec![
+                crate::confound::Covariate {
+                    name: "k-mer coverage",
+                    values: qcs
+                        .iter()
+                        .map(|q| q.as_ref().and_then(|q| q.kmer_cov))
+                        .collect(),
+                },
+                crate::confound::Covariate {
+                    name: "mean read length",
+                    values: qcs
+                        .iter()
+                        .map(|q| {
+                            q.as_ref()
+                                .filter(|q| q.reads > 0)
+                                .map(|q| q.bases as f64 / q.reads as f64)
+                        })
+                        .collect(),
+                },
+                crate::confound::Covariate {
+                    name: "estimated size",
+                    values: qcs.iter().map(|q| q.as_ref().map(|q| q.est_mb)).collect(),
+                },
+            ];
+            let pcs: Vec<Vec<f64>> = match &res.ordination {
+                Some(ord) => (0..ord.coords.first().map_or(0, |r| r.len()))
+                    .map(|c| ord.coords.iter().map(|row| row[c]).collect())
+                    .collect(),
+                None => Vec::new(),
+            };
+            let clear =
+                matches!(gap.verdict, Verdict::Clear(_)) && o.k.is_none() && o.cut.is_none();
+            let conf = crate::confound::check(&covs, clusters.as_deref(), clear, &pcs);
+            res.warnings.extend(conf.warnings.iter().cloned());
+            res.confounds = Some(conf);
+            if let (Some(sc), Some(cl), Some(table)) = (&o.strata, &clusters, &res.label_table) {
+                if let Some(i) = table.columns.iter().position(|c| c == sc) {
+                    let labs = column_labels(
+                        table,
+                        &res.included
+                            .iter()
+                            .map(|&k| res.rows[k].id.clone())
+                            .collect::<Vec<String>>(),
+                        i,
+                    );
+                    if let Some(p) = crate::confound::purity(cl, &labs) {
+                        if let Some(w) = crate::confound::label_warning(sc, p) {
+                            res.warnings.push(w);
+                        }
+                    }
+                }
+            }
+        }
         res.advice = Some(advise(&dist, clusters.as_deref(), &floor));
         res.gap = Some(gap);
         res.k_used = k_used;
@@ -1380,11 +1440,11 @@ fn tsv_cell(s: &str) -> String {
 fn write_matrix(path: PathBuf, ids: &[String], m: &[f64], n: usize, prec: usize) -> Result<()> {
     let mut s = String::from("id");
     for id in ids {
-        let _ = write!(s, "\t{id}");
+        let _ = write!(s, "\t{}", tsv_cell(id));
     }
     s.push('\n');
     for i in 0..n {
-        s.push_str(&ids[i]);
+        s.push_str(&tsv_cell(&ids[i]));
         for j in 0..n {
             let _ = write!(s, "\t{:.prec$}", m[i * n + j]);
         }
@@ -1417,7 +1477,7 @@ fn write_outputs(o: &Options, r: &Results) -> Result<()> {
                 let _ = writeln!(
                     s,
                     "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
-                    row.id,
+                    tsv_cell(&row.id),
                     row.kind,
                     row.status.as_str(),
                     flags,
@@ -1434,10 +1494,10 @@ fn write_outputs(o: &Options, r: &Results) -> Result<()> {
                     q.cov_basis,
                     f(q.size_z, 1),
                     f(q.shoulder_z, 1),
-                    ic.and_then(|c| c.species.clone().or(c.genus.clone()))
-                        .unwrap_or_default(),
-                    ic.and_then(|c| c.mixture.as_ref().map(|m| m.0.clone()))
-                        .unwrap_or_default(),
+                    tsv_cell(&ic.and_then(|c| c.species.clone().or(c.genus.clone()))
+                        .unwrap_or_default()),
+                    tsv_cell(&ic.and_then(|c| c.mixture.as_ref().map(|m| m.0.clone()))
+                        .unwrap_or_default()),
                     f(ic.and_then(|c| c.mixture.as_ref().map(|m| m.1)), 3),
                     tsv_cell(&row.files.join(","))
                 );
@@ -1446,7 +1506,7 @@ fn write_outputs(o: &Options, r: &Results) -> Result<()> {
                 let _ = writeln!(
                     s,
                     "{}\t{}\terror\t\t{}\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t{}",
-                    row.id,
+                    tsv_cell(&row.id),
                     row.kind,
                     tsv_cell(row.message.as_deref().unwrap_or("")),
                     tsv_cell(&row.files.join(","))
@@ -1514,7 +1574,12 @@ fn write_outputs(o: &Options, r: &Results) -> Result<()> {
         }
         s.push_str("\tcluster\n");
         for (i, &row) in r.included.iter().enumerate() {
-            let _ = write!(s, "{}\t{}", r.rows[row].id, r.rows[row].status.as_str());
+            let _ = write!(
+                s,
+                "{}\t{}",
+                tsv_cell(&r.rows[row].id),
+                r.rows[row].status.as_str()
+            );
             for c in 0..k {
                 let _ = write!(s, "\t{:.5}", ord.coords[i][c]);
             }
@@ -1543,7 +1608,7 @@ fn write_outputs(o: &Options, r: &Results) -> Result<()> {
             .clusters
             .as_ref()
             .map_or("NA".to_string(), |c| (c[i] + 1).to_string());
-        let _ = writeln!(s, "{}\t{cl}", r.rows[row].id);
+        let _ = writeln!(s, "{}\t{cl}", tsv_cell(&r.rows[row].id));
     }
     fs::write(o.out.join("clusters.tsv"), s)?;
     if let Some(dp) = &r.dapc {
@@ -1569,7 +1634,13 @@ fn write_outputs(o: &Options, r: &Results) -> Result<()> {
                 ),
                 None => (String::new(), ""),
             };
-            let _ = write!(s, "{}\t{label}\t{asg}\t{ok}", r.rows[row].id);
+            let _ = write!(
+                s,
+                "{}\t{}\t{}\t{ok}",
+                tsv_cell(&r.rows[row].id),
+                tsv_cell(&label),
+                tsv_cell(&asg)
+            );
             for a in 0..axes {
                 let _ = write!(s, "\t{:.4}", dp.dapc.scores[i][a]);
             }
@@ -1712,6 +1783,7 @@ pub fn summary_json(o: &Options, r: &Results) -> Value {
                 "procrustes_top3": c.procrustes_top3, "distance_spearman_top5": c.distance_spearman_top5})),
         }),
         "advice": r.advice.as_ref().map(|a| json!({"fraction_pairs_below_floor": a.frac_pairs_below_floor, "statements": a.statements})),
+        "confounds": r.confounds.as_ref().map(|c| json!({"warnings": c.warnings, "rows": c.rows.iter().map(|x| json!({"covariate": x.covariate, "eta2": x.eta2, "pc_abs_spearman": x.pc_rho, "follows": x.follows})).collect::<Vec<_>>()})),
         "cohort_checks": r.cohort_checks.iter().map(|c| json!({"check": c.check, "ran": c.skipped.is_none(), "skipped": c.skipped})).collect::<Vec<_>>(),
         "warnings": r.warnings,
     })

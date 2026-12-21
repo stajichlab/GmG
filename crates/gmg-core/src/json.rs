@@ -58,7 +58,25 @@ const THRESHOLD_KEYS: [&str; 6] = [
     "tentative_genus_min_ani",
 ];
 
+/// Names of the built-in threshold sets, accepted by `Thresholds::builtin` (and so by the CLI, Python and WASM).
+pub const BUILTIN_THRESHOLD_NAMES: [&str; 4] = ["known", "permissive", "novel", "markers"];
+
 impl Thresholds {
+    /// A built-in threshold set by name: `known` (the default, the balanced set), `permissive` (the earlier, lower genus
+    /// cutoff), `novel` (stricter, for queries that may belong to a genus absent from the reference) or `markers` (marker
+    /// sequences against a FusariumID marker index). `None` for any other name. The JSON files are compiled in.
+    pub fn builtin(name: &str) -> Option<Thresholds> {
+        let text = match name {
+            "known" => return Some(Thresholds::default()),
+            "permissive" => include_str!("../../../data/thresholds/bfd_s10000.permissive.json"),
+            "novel" => include_str!("../../../data/thresholds/bfd_s10000.novel.json"),
+            "markers" => include_str!("../../../data/thresholds/fusariumid_markers.json"),
+            _ => return None,
+        };
+        // The shipped files are checked by the test below, so this cannot fail at run time.
+        Some(Thresholds::from_json_str(text).expect("built-in threshold file parses"))
+    }
+
     /// Parse thresholds from a JSON object with optional keys `min_shared[6]`, `min_ani[6]`, `min_consistency[6]`,
     /// `margin`, `top_n`, `tentative_genus_min_ani` (as written by `scripts/release_checks/analyze_bench.py`); missing keys keep the
     /// defaults. Keys starting with `_` are comments and are ignored. An unknown key, an array that is not 6 long, or a
@@ -212,5 +230,26 @@ mod tests {
             assert!(e.contains(key), "{text}: {e}");
         }
         assert!(Thresholds::from_json_str("[1,2]").is_err());
+    }
+}
+
+#[cfg(test)]
+mod builtin_threshold_tests {
+    use super::*;
+
+    #[test]
+    fn every_builtin_name_resolves_and_unknown_is_none() {
+        for name in BUILTIN_THRESHOLD_NAMES {
+            assert!(Thresholds::builtin(name).is_some(), "{name} should resolve");
+        }
+        assert!(Thresholds::builtin("balanced").is_none());
+        assert!(Thresholds::builtin("").is_none());
+    }
+
+    #[test]
+    fn known_is_the_default_set() {
+        let k = Thresholds::builtin("known").unwrap();
+        let d = Thresholds::default();
+        assert_eq!(format!("{k:?}"), format!("{d:?}"));
     }
 }

@@ -54,21 +54,27 @@ pub fn parse_newick(text: &str) -> Result<ParsedTree> {
     };
     let mut i = 0usize;
     fn label(b: &[u8], i: &mut usize) -> String {
-        let mut s = String::new();
         if *i < b.len() && b[*i] == b'\'' {
             *i += 1;
+            let st = *i;
             while *i < b.len() && b[*i] != b'\'' {
-                s.push(b[*i] as char);
                 *i += 1;
             }
-            *i += 1;
+            let s = std::str::from_utf8(&b[st..*i]).unwrap_or("").to_string();
+            if *i < b.len() {
+                *i += 1;
+            }
+            s.trim().to_string()
         } else {
+            let st = *i;
             while *i < b.len() && !matches!(b[*i], b'(' | b')' | b',' | b':' | b';') {
-                s.push(b[*i] as char);
                 *i += 1;
             }
+            std::str::from_utf8(&b[st..*i])
+                .unwrap_or("")
+                .trim()
+                .to_string()
         }
-        s.trim().to_string()
     }
     fn number(b: &[u8], i: &mut usize) -> f64 {
         if *i < b.len() && b[*i] == b':' {
@@ -428,7 +434,13 @@ pub fn compare_pcs(text: &str, ids: &[String], ord: &Ordination) -> Result<PcsCo
                 vals.len()
             );
         }
-        table.insert(clean_name(f[0].trim()), vals);
+        let key = clean_name(f[0].trim());
+        if table.insert(key.clone(), vals).is_some() {
+            bail!(
+                "PC table has duplicate entry for sample '{key}' (row {})",
+                n + 2
+            );
+        }
     }
     let shared: Vec<usize> = (0..ids.len())
         .filter(|&i| table.contains_key(&clean_name(&ids[i])))
@@ -520,6 +532,12 @@ mod tests {
         assert!((t.patristic(nodes["A"], nodes["E"]) - 11.0).abs() < 1e-12);
         assert!((t.patristic(nodes["C_d"], nodes["D"]) - 9.0).abs() < 1e-12);
         assert!((t.patristic(nodes["A"], nodes["D"]) - (1.0 + 3.0 + 6.0 + 5.0)).abs() < 1e-12);
+    }
+
+    #[test]
+    fn newick_with_utf8_names() {
+        let t = parse_newick("((α:1,β:2):3,'γ δ':4);").unwrap();
+        assert_eq!(t.names, vec!["α", "β", "γ δ"]);
     }
 
     #[test]
@@ -712,5 +730,7 @@ mod tests {
         assert!(compare_pcs("id\tPC1\ns0\t1\n", &ids, &ord).is_err());
         assert!(compare_pcs("id\tPC1\tPC2\ns0\t1\tx\n", &ids, &ord).is_err());
         assert!(compare_pcs("id\tPC1\tPC2\nzz\t1\t2\n", &ids, &ord).is_err());
+        let dup = "id\tPC1\tPC2\ns0\t1\t2\ns0\t3\t4\n";
+        assert!(compare_pcs(dup, &ids, &ord).is_err());
     }
 }

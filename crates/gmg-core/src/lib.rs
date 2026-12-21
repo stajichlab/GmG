@@ -25,6 +25,6 @@ pub use call::{
 pub use fastx::{for_each_record, sketch_fastx, sketch_fastx_stats, SeqStats};
 pub use index::{Explained, GenomeMeta, Hit, IndexBuilder, RefIndex, RANKS};
 #[cfg(feature = "json")]
-pub use json::guess_json;
+pub use json::{guess_json, BUILTIN_THRESHOLD_NAMES};
 pub use sketch::{containment, downsample, jaccard, max_hash_for_scaled, FracSketch, DEFAULT_SEED};
 pub use skfile::SketchFile;

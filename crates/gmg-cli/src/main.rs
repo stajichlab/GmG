@@ -520,31 +520,11 @@ fn read_meta(path: &Path) -> Result<Vec<GenomeMeta>> {
 /// `known` (default; the balanced set), `permissive` (the earlier, lower genus cutoff), `novel` (stricter: queries that may belong
 /// to a genus absent from the reference), `markers` (marker sequences against a FusariumID marker index, docs/marker-mode.md) or a JSON file.
 pub(crate) fn load_thresholds(spec: Option<&str>) -> Result<(Thresholds, String)> {
-    match spec {
-        None | Some("known") => Ok((Thresholds::default(), "known".to_string())),
-        Some("permissive") => Ok((
-            Thresholds::from_json_str(include_str!(
-                "../../../data/thresholds/bfd_s10000.permissive.json"
-            ))
-            .map_err(|e| anyhow::anyhow!(e))?,
-            "permissive".to_string(),
-        )),
-        Some("novel") => Ok((
-            Thresholds::from_json_str(include_str!(
-                "../../../data/thresholds/bfd_s10000.novel.json"
-            ))
-            .map_err(|e| anyhow::anyhow!(e))?,
-            "novel".to_string(),
-        )),
-        Some("markers") => Ok((
-            Thresholds::from_json_str(include_str!(
-                "../../../data/thresholds/fusariumid_markers.json"
-            ))
-            .map_err(|e| anyhow::anyhow!(e))?,
-            "markers".to_string(),
-        )),
-        Some(p) => Ok((read_thresholds(Path::new(p))?, p.to_string())),
+    let name = spec.unwrap_or("known");
+    if let Some(th) = Thresholds::builtin(name) {
+        return Ok((th, name.to_string()));
     }
+    Ok((read_thresholds(Path::new(name))?, name.to_string()))
 }
 
 fn read_thresholds(path: &Path) -> Result<Thresholds> {
