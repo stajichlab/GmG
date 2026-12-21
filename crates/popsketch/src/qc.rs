@@ -766,7 +766,8 @@ mod tests {
         assert!(shoulder.abs() < 1e-12 && het.abs() < 1e-12);
         // Ultra-high coverage (e.g. 20,000x in mitochondrial/amplicon sets) must not panic on slice bounds
         let deep_abunds = vec![5000u32; 100];
-        let (deep_shoulder, deep_het) = window_fractions(&deep_abunds, 20_000.0).expect("defined at 20,000x");
+        let (deep_shoulder, deep_het) =
+            window_fractions(&deep_abunds, 20_000.0).expect("defined at 20,000x");
         assert!(deep_shoulder >= 0.0 && deep_het >= 0.0);
     }
 

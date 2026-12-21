@@ -259,6 +259,85 @@ fn audit_finds_exactly_the_planted_problems_and_the_structure_is_recovered() {
         assert!(!nwk.contains(id.as_str()), "{id} is in the tree");
     }
     assert!(nwk.contains("g1s4"));
+
+    // 7b. Relational output integrity: cross-table count, ID order, and metric parity
+    let qc_txt = fs::read_to_string(out.join("qc.tsv")).unwrap();
+    let qc_lines: Vec<&str> = qc_txt.lines().collect();
+    assert!(qc_lines[0].starts_with("id\tkind\tstatus\t"));
+    let mut qc_included_ids = Vec::new();
+    let mut qc_all_ids = Vec::new();
+    for l in &qc_lines[1..] {
+        let cols: Vec<&str> = l.split('\t').collect();
+        qc_all_ids.push(cols[0].to_string());
+        if cols[2] == "included" {
+            qc_included_ids.push(cols[0].to_string());
+        }
+    }
+    assert_eq!(qc_included_ids.len(), 27);
+    assert_eq!(qc_all_ids.len(), r.rows.len());
+
+    // Check ani.tsv and mash.tsv header and row parity
+    for matrix_file in ["ani.tsv", "mash.tsv"] {
+        let m_txt = fs::read_to_string(out.join(matrix_file)).unwrap();
+        let m_lines: Vec<&str> = m_txt.lines().collect();
+        assert_eq!(m_lines.len(), 28, "{matrix_file} row count");
+        let header: Vec<&str> = m_lines[0].split('\t').collect();
+        assert_eq!(header[0], "id");
+        assert_eq!(
+            &header[1..],
+            &qc_included_ids[..],
+            "{matrix_file} header IDs"
+        );
+        for (i, row_str) in m_lines[1..].iter().enumerate() {
+            let row_cols: Vec<&str> = row_str.split('\t').collect();
+            assert_eq!(row_cols[0], qc_included_ids[i], "{matrix_file} row {i} ID");
+            assert_eq!(row_cols.len(), 28, "{matrix_file} row {i} col count");
+            if matrix_file == "ani.tsv" {
+                let diag: f64 = row_cols[i + 1].parse().unwrap();
+                assert!((diag - 1.0).abs() < 1e-4, "ani diagonal at {i} is {diag}");
+            } else {
+                let diag: f64 = row_cols[i + 1].parse().unwrap();
+                assert!(diag.abs() < 1e-4, "mash diagonal at {i} is {diag}");
+            }
+        }
+    }
+
+    // Check clusters.tsv
+    let cl_txt = fs::read_to_string(out.join("clusters.tsv")).unwrap();
+    let cl_lines: Vec<&str> = cl_txt.lines().collect();
+    assert_eq!(cl_lines[0], "id\tcluster");
+    assert_eq!(cl_lines.len(), 28);
+    for (i, l) in cl_lines[1..].iter().enumerate() {
+        let cols: Vec<&str> = l.split('\t').collect();
+        assert_eq!(cols[0], qc_included_ids[i]);
+        assert!(cols[1].parse::<usize>().is_ok());
+    }
+
+    // Check pca.tsv
+    let pca_txt = fs::read_to_string(out.join("pca.tsv")).unwrap();
+    let pca_lines: Vec<&str> = pca_txt.lines().collect();
+    assert!(pca_lines[0].starts_with("id\tstatus\tPC1\t"));
+    assert_eq!(pca_lines.len(), 28);
+    for (i, l) in pca_lines[1..].iter().enumerate() {
+        let cols: Vec<&str> = l.split('\t').collect();
+        assert_eq!(cols[0], qc_included_ids[i]);
+        assert_eq!(cols[1], "included");
+        assert_eq!(
+            cols[cols.len() - 1],
+            cl_lines[i + 1].split('\t').nth(1).unwrap()
+        );
+    }
+
+    // Check tree.nwk tip parity
+    let tree = popsketch::compare::parse_newick(&nwk).unwrap();
+    let mut tree_tips = tree.names.clone();
+    tree_tips.sort();
+    let mut expected_tips = qc_included_ids.clone();
+    expected_tips.sort();
+    assert_eq!(
+        tree_tips, expected_tips,
+        "tree tip names match included samples"
+    );
     let html = fs::read_to_string(out.join("report.html")).unwrap();
     assert!(
         !html.contains("The set spans distant genomes"),

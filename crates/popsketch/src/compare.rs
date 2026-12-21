@@ -70,7 +70,10 @@ pub fn parse_newick(text: &str) -> Result<ParsedTree> {
             while *i < b.len() && !matches!(b[*i], b'(' | b')' | b',' | b':' | b';') {
                 *i += 1;
             }
-            std::str::from_utf8(&b[st..*i]).unwrap_or("").trim().to_string()
+            std::str::from_utf8(&b[st..*i])
+                .unwrap_or("")
+                .trim()
+                .to_string()
         }
     }
     fn number(b: &[u8], i: &mut usize) -> f64 {
@@ -433,7 +436,10 @@ pub fn compare_pcs(text: &str, ids: &[String], ord: &Ordination) -> Result<PcsCo
         }
         let key = clean_name(f[0].trim());
         if table.insert(key.clone(), vals).is_some() {
-            bail!("PC table has duplicate entry for sample '{key}' (row {})", n + 2);
+            bail!(
+                "PC table has duplicate entry for sample '{key}' (row {})",
+                n + 2
+            );
         }
     }
     let shared: Vec<usize> = (0..ids.len())

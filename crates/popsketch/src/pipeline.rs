@@ -1574,7 +1574,12 @@ fn write_outputs(o: &Options, r: &Results) -> Result<()> {
         }
         s.push_str("\tcluster\n");
         for (i, &row) in r.included.iter().enumerate() {
-            let _ = write!(s, "{}\t{}", tsv_cell(&r.rows[row].id), r.rows[row].status.as_str());
+            let _ = write!(
+                s,
+                "{}\t{}",
+                tsv_cell(&r.rows[row].id),
+                r.rows[row].status.as_str()
+            );
             for c in 0..k {
                 let _ = write!(s, "\t{:.5}", ord.coords[i][c]);
             }
@@ -1629,7 +1634,13 @@ fn write_outputs(o: &Options, r: &Results) -> Result<()> {
                 ),
                 None => (String::new(), ""),
             };
-            let _ = write!(s, "{}\t{}\t{}\t{ok}", tsv_cell(&r.rows[row].id), tsv_cell(&label), tsv_cell(&asg));
+            let _ = write!(
+                s,
+                "{}\t{}\t{}\t{ok}",
+                tsv_cell(&r.rows[row].id),
+                tsv_cell(&label),
+                tsv_cell(&asg)
+            );
             for a in 0..axes {
                 let _ = write!(s, "\t{:.4}", dp.dapc.scores[i][a]);
             }
