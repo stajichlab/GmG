@@ -200,9 +200,17 @@ pub fn compute_bitset_limit(
         .par_iter()
         .map(|s| {
             let mut b = vec![0u64; words];
-            for h in s {
-                if let Ok(c) = cols.binary_search(h) {
+            let mut c = 0usize;
+            for &h in s {
+                while c < cols.len() && cols[c] < h {
+                    c += 1;
+                }
+                if c >= cols.len() {
+                    break;
+                }
+                if cols[c] == h {
                     b[c / 64] |= 1 << (c % 64);
+                    c += 1;
                 }
             }
             b
@@ -354,6 +362,21 @@ mod tests {
             compute_bitset(&many, 21).unwrap().ani
         );
         assert!(compute_bitset(&[], 21).unwrap().n == 0);
+    }
+
+    #[test]
+    fn distance_matrix_symmetry_and_diagonal_properties() {
+        let sets = population(15, 300, 400, 0.4, 20, 42);
+        let m = compute(&sets, 21);
+        assert_eq!(m.n, 15);
+        for i in 0..m.n {
+            assert!((m.ani(i, i) - 1.0).abs() < 1e-12);
+            assert!(m.mash(i, i).abs() < 1e-12);
+            for j in 0..m.n {
+                assert_eq!(m.ani(i, j), m.ani(j, i));
+                assert_eq!(m.mash(i, j), m.mash(j, i));
+            }
+        }
     }
 
     /// cargo test -p popsketch --release -- --ignored --nocapture: the two methods on a population-sized problem
