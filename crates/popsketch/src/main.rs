@@ -218,9 +218,9 @@ enum Cmd {
         /// number of components to compute
         #[arg(long, default_value_t = 5)]
         components: usize,
-        /// force this many clusters
-        #[arg(long)]
-        k: Option<usize>,
+        /// force this many clusters (`--k` is the old name, kept as an alias for one release)
+        #[arg(long, alias = "k")]
+        clusters: Option<usize>,
         /// cut the clustering at this distance (1 - ANI)
         #[arg(long)]
         cut: Option<f64>,
@@ -487,7 +487,7 @@ fn main() -> Result<()> {
             dapc_pcs,
             strata,
             permutations,
-            k,
+            clusters,
             cut,
             min_floors,
             no_tree,
@@ -538,7 +538,7 @@ fn main() -> Result<()> {
                 dapc_pcs,
                 strata,
                 permutations,
-                k,
+                k: clusters,
                 cut,
                 min_floors,
                 tree: !no_tree,

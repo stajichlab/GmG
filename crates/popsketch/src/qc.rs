@@ -110,7 +110,7 @@ pub fn window_fractions(abunds: &[u32], c: f64) -> Option<(f64, f64)> {
     if mass <= 0.0 {
         return None;
     }
-    let obs: f64 = h[lo..hi].iter().sum();
+    let obs: f64 = h[lo.min(BINS - 1)..hi.min(BINS - 1)].iter().sum();
     let het_lo = (0.4 * c).ceil() as usize;
     let het_hi = (0.65 * c).ceil() as usize;
     let het: f64 = h[het_lo.min(BINS - 1)..het_hi.min(BINS - 1)].iter().sum();
@@ -764,6 +764,11 @@ mod tests {
         let abunds: Vec<u32> = (0..20_000).map(|i| 1_480 + i % 41).collect();
         let (shoulder, het) = window_fractions(&abunds, 1_500.0).expect("defined at 1,500x");
         assert!(shoulder.abs() < 1e-12 && het.abs() < 1e-12);
+        // Ultra-high coverage (e.g. 20,000x in mitochondrial/amplicon sets) must not panic on slice bounds
+        let deep_abunds = vec![5000u32; 100];
+        let (deep_shoulder, deep_het) =
+            window_fractions(&deep_abunds, 20_000.0).expect("defined at 20,000x");
+        assert!(deep_shoulder >= 0.0 && deep_het >= 0.0);
     }
 
     /// An error-tail histogram with no peak: 100k singletons, 30k seen twice, 9k three times, and so on down (Poisson basis,

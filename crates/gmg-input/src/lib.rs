@@ -4,7 +4,7 @@
 //! Moved out of the `gmg` binary crate (`gmg-cli/src/run.rs`) without a change of behavior, so another crate can reuse it.
 
 use anyhow::{bail, Context, Result};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -77,6 +77,24 @@ pub fn kind_of(p: &Path, forced: &str) -> Option<&'static str> {
 }
 
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
+    let mut visited = HashSet::new();
+    walk_bounded(dir, out, 0, &mut visited)
+}
+
+fn walk_bounded(
+    dir: &Path,
+    out: &mut Vec<PathBuf>,
+    depth: usize,
+    visited: &mut HashSet<PathBuf>,
+) -> Result<()> {
+    if depth > 64 {
+        bail!("directory recursion depth exceeded at {}", dir.display());
+    }
+    if let Ok(canon) = fs::canonicalize(dir) {
+        if !visited.insert(canon) {
+            return Ok(());
+        }
+    }
     let mut entries: Vec<PathBuf> = fs::read_dir(dir)
         .with_context(|| format!("reading directory {}", dir.display()))?
         .filter_map(|e| e.ok().map(|e| e.path()))
@@ -84,7 +102,7 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
     entries.sort();
     for p in entries {
         if p.is_dir() {
-            walk(&p, out)?;
+            walk_bounded(&p, out, depth + 1, visited)?;
         } else {
             out.push(p);
         }
@@ -430,5 +448,23 @@ mod tests {
         };
         assert_eq!(discover(&args).unwrap().len(), 6);
         fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn walk_handles_directory_symlink_cycle() {
+        let dir = std::env::temp_dir().join(format!("gmg_input_cycle_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("sample.fasta"), b">seq\nACGT\n").unwrap();
+        let sub = dir.join("sub");
+        fs::create_dir_all(&sub).unwrap();
+        // create a cycle: sub/cycle -> dir
+        let _ = std::os::unix::fs::symlink(&dir, sub.join("cycle"));
+        let mut out = Vec::new();
+        let res = walk(&dir, &mut out);
+        assert!(res.is_ok());
+        assert!(out.iter().any(|p| p.ends_with("sample.fasta")));
+        let _ = fs::remove_dir_all(&dir);
     }
 }
