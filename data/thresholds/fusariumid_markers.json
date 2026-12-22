@@ -5,5 +5,7 @@
  "min_consistency": [0.5, 0.5, 0.6, 0.9, 0.9, 0.9],
  "margin": 0.9,
  "top_n": 10,
- "tentative_genus_min_ani": 0.7765
+ "tentative_genus_min_ani": 0.7765,
+ "_cap": "Reference-size cap off: marker sequences are scored against a strain index at scaled=1, so the genome cap (1e8 bp) does not apply.",
+ "max_ref_bp": null
 }

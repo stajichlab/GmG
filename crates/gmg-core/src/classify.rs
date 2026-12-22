@@ -29,18 +29,7 @@ pub struct Context {
 
 impl Context {
     pub fn new(ix: &RefIndex) -> Context {
-        let non_fungal = ix
-            .manifest
-            .as_deref()
-            .and_then(|m| serde_json::from_str::<Value>(m).ok())
-            .and_then(|v| {
-                v["non_fungal_phyla"].as_array().map(|a| {
-                    a.iter()
-                        .filter_map(|x| x.as_str().map(String::from))
-                        .collect()
-                })
-            })
-            .unwrap_or_default();
+        let non_fungal = ix.non_fungal.clone();
         Context {
             ranges: size_ranges(ix),
             non_fungal,

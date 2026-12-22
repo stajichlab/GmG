@@ -16,7 +16,19 @@ pub struct Thresholds {
     /// `tentative_genus`, never as a call: in that band a named genus is right only ~80% of the time even when the genus is in the
     /// reference, and wrong whenever it is not. Set above 1.0 to switch the field off.
     pub tentative_genus_min_ani: f64,
+    /// Reference-size cap in base pairs (n_hashes x scaled): a top hit to a reference larger than this, with ANI below
+    /// `CAP_EXEMPT_ANI` and not a non-fungal decoy, withholds every rank (`reference_too_large`, genus and species included;
+    /// a tentative genus is withheld too). Default `DEFAULT_MAX_REF_BP`; infinity (`null` in a threshold file) switches it off.
+    /// Above 1e8 bp the best hit is almost always a chance match (docs/recalibration.md, issue #227).
+    pub max_ref_bp: f64,
 }
+
+/// Default reference-size cap: 1e8 bp, about 10,000 hashes at scaled 10000 or 5,000 at scaled 20000 (the cap is in bp so it
+/// transfers across scalings). Chosen on the BFD leave-genus-out runs; see docs/recalibration.md.
+pub const DEFAULT_MAX_REF_BP: f64 = 1e8;
+
+/// Hits at or above this ANI are never capped, and the classifier's `not_fungal` rule uses the same value (classify.rs).
+pub const CAP_EXEMPT_ANI: f64 = 0.90;
 
 impl Default for Thresholds {
     /// The `balanced` set (the CLI's `known` default; `data/thresholds/bfd_s10000.balanced.json` is the same set without `tentative_genus_min_ani`): calibrated on BFD (23,669 genomes, scaled=10000) to ~95% precision per rank for the common case that
@@ -36,6 +48,7 @@ impl Default for Thresholds {
             margin: 0.9,
             top_n: 10,
             tentative_genus_min_ani: 0.7765,
+            max_ref_bp: DEFAULT_MAX_REF_BP,
         }
     }
 }
@@ -58,6 +71,8 @@ pub struct TopHit {
     /// containment ANI estimate from the query's containment in the hit, containment_query^(1/k).
     /// (Not max(cq, cr): a small reference fully contained in a large query would then score ~1.)
     pub ani: f64,
+    /// the reference is larger than `Thresholds::max_ref_bp` and the hit is below `CAP_EXEMPT_ANI` (withholds the call)
+    pub ref_too_large: bool,
 }
 
 /// A genus the evidence points to but does not support as a call (see `Thresholds::tentative_genus_min_ani`).
@@ -131,7 +146,16 @@ impl Guess {
                     });
                 }
             }
-            return Some(if top.shared < th.min_shared[r] {
+            return Some(if top.ref_too_large {
+                Withheld {
+                    rank: r,
+                    code: "reference_too_large",
+                    detail: format!(
+                        "the best hit is a reference larger than the cap of {:.0} bp at ANI {:.4} < {CAP_EXEMPT_ANI}",
+                        th.max_ref_bp, top.ani
+                    ),
+                }
+            } else if top.shared < th.min_shared[r] {
                 Withheld {
                     rank: r,
                     code: "too_few_shared_hashes",
@@ -194,12 +218,18 @@ pub fn guess_from_hits(index: &RefIndex, qlen: usize, hits: &[Hit], th: &Thresho
     let cq = top.shared as f64 / qlen.max(1) as f64;
     let cr = top.shared as f64 / g.n_hashes.max(1) as f64;
     let ani = cq.powf(1.0 / index.ksize as f64);
+    let ref_bp = g.n_hashes as f64 * index.scaled as f64;
+    let ref_too_large = th.max_ref_bp.is_finite()
+        && ani < CAP_EXEMPT_ANI
+        && ref_bp > th.max_ref_bp
+        && !index.non_fungal.iter().any(|p| *p == g.lineage[0]);
     let topinfo = TopHit {
         genome: top.genome,
         shared: top.shared,
         containment_query: cq,
         containment_ref: cr,
         ani,
+        ref_too_large,
     };
 
     let cutoff = (top.shared as f64 * th.margin).ceil() as u32;
@@ -239,12 +269,14 @@ pub fn guess_from_hits(index: &RefIndex, qlen: usize, hits: &[Hit], th: &Thresho
         // A rank with no taxon on any voting hit (blank in the metadata) is skipped, not failed,
         // so it does not block calls at deeper ranks. Only a failed threshold closes the gate.
         if taxon.is_some() {
-            let pass = top.shared >= th.min_shared[r]
+            let pass = !ref_too_large
+                && top.shared >= th.min_shared[r]
                 && ani >= th.min_ani[r]
                 && cons >= th.min_consistency[r];
             if r == 4 {
                 tentative = open
                     && !pass
+                    && !ref_too_large
                     && top.shared >= th.min_shared[4]
                     && cons >= th.min_consistency[4]
                     && ani >= th.tentative_genus_min_ani;
@@ -574,5 +606,88 @@ mod tests {
         let g = guess(&ix, &(0..100).collect::<Vec<_>>(), &|_| false, &th);
         assert_eq!(g.calls[4].as_deref(), Some("Aspergillus"));
         assert!(g.calls[5].is_none());
+    }
+}
+
+/// The reference-size cap (#227): a top hit to a large reference below ANI 0.90 withholds every rank, a non-fungal decoy and a
+/// hit at ANI 0.90 or above are never capped, and the default (infinity) changes nothing.
+#[cfg(test)]
+mod ref_cap_tests {
+    use super::*;
+    use crate::index::{GenomeMeta, IndexBuilder};
+
+    fn genome(id: &str, phylum: &str) -> GenomeMeta {
+        let mut l: [String; 6] = Default::default();
+        l[0] = phylum.into();
+        l[4] = format!("g_{id}");
+        l[5] = format!("s_{id}");
+        GenomeMeta {
+            id: id.into(),
+            taxid: 1,
+            lineage: l,
+            ..Default::default()
+        }
+    }
+
+    /// A 6,000-hash reference "B" (phylum `phylum`) and a query of `shared` of its hashes plus unrelated hashes, 10,000 in all.
+    fn case(phylum: &str, shared: u64) -> (RefIndex, Vec<u64>) {
+        let mut b = IndexBuilder::new(21, 1, 42);
+        b.add(genome("B", phylum), (0..6000).collect());
+        let ix = b.build(4);
+        let mut q: Vec<u64> = (0..shared).collect();
+        q.extend(100_000..(100_000 + 10_000 - shared));
+        (ix, q)
+    }
+
+    fn capped(max_ref_bp: f64) -> Thresholds {
+        Thresholds {
+            min_shared: [1; 6],
+            max_ref_bp,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_large_fungal_reference_below_ani_090_is_withheld_at_every_rank() {
+        // 92 shared of 10,000 -> containment 0.0092 -> ANI ~0.80, below 0.90
+        let (ix, q) = case("Basidiomycota", 92);
+        let off = guess(&ix, &q, &|_| false, &capped(f64::INFINITY));
+        assert!(
+            off.calls[0].is_some(),
+            "without the cap the phylum is called"
+        );
+        let on = guess(&ix, &q, &|_| false, &capped(5_000.0));
+        assert!(on.top.as_ref().is_some_and(|t| t.ref_too_large));
+        assert!(on.calls.iter().all(|c| c.is_none()));
+        let w = on.withheld(&capped(5_000.0)).expect("withheld");
+        assert_eq!((w.rank, w.code), (0, "reference_too_large"));
+    }
+
+    #[test]
+    fn a_reference_under_the_cap_is_not_affected() {
+        let (ix, q) = case("Basidiomycota", 92);
+        let g = guess(&ix, &q, &|_| false, &capped(10_000.0));
+        assert!(g.calls[0].is_some());
+    }
+
+    #[test]
+    fn a_hit_at_ani_090_or_above_is_never_capped() {
+        // 1,200 shared of 10,000 -> containment 0.12 -> ANI ~0.906
+        let (ix, q) = case("Basidiomycota", 1_200);
+        let g = guess(&ix, &q, &|_| false, &capped(5_000.0));
+        assert!(!g.top.as_ref().unwrap().ref_too_large);
+        assert!(g.calls[0].is_some());
+    }
+
+    #[test]
+    fn a_non_fungal_decoy_is_never_capped() {
+        let (mut ix, q) = case("Chordata", 92);
+        ix.non_fungal = vec!["Chordata".into()];
+        let g = guess(&ix, &q, &|_| false, &capped(5_000.0));
+        assert!(
+            !g.top.as_ref().unwrap().ref_too_large,
+            "decoys keep the classifier's re-call path"
+        );
+        assert!(g.calls[0].is_some());
     }
 }

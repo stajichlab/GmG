@@ -62,6 +62,9 @@ pub struct RefIndex {
     pub taxon_taxids: [Vec<u32>; 6],
     /// optional provenance record (one line of JSON) stored in the index: how and from what it was built
     pub manifest: Option<String>,
+    /// phyla of the non-fungal decoy genomes, read from the manifest (`non_fungal_phyla`); empty without the `json` feature
+    /// or for an index with no decoys
+    pub non_fungal: Vec<String>,
     hashes: Vec<u64>,
     offsets: Vec<u64>,
     postings: Vec<u32>,
@@ -210,6 +213,7 @@ impl RefIndex {
             taxa,
             taxon_taxids,
             manifest: None,
+            non_fungal: Vec::new(),
             hashes,
             offsets,
             postings,
@@ -226,6 +230,7 @@ impl RefIndex {
 
     /// Attach a provenance record (JSON on one line) that is written with the index.
     pub fn set_manifest(&mut self, json: String) {
+        self.non_fungal = non_fungal_phyla(&json);
         self.manifest = Some(json);
     }
 
@@ -669,6 +674,9 @@ impl RefIndex {
                 Vec::new(),
             );
             ix.packed = Some(packed);
+            if let Some(m) = &manifest {
+                ix.non_fungal = non_fungal_phyla(m);
+            }
             ix.manifest = manifest;
             return Ok((ix, dl));
         }
@@ -708,6 +716,9 @@ impl RefIndex {
             }
             validate(genomes.len(), &hashes, &offsets, &postings)?;
             let mut ix = Self::assemble(ksize, scaled, seed, genomes, hashes, offsets, postings);
+            if let Some(m) = &manifest {
+                ix.non_fungal = non_fungal_phyla(m);
+            }
             ix.manifest = manifest;
             return Ok((ix, 0));
         }
@@ -720,6 +731,9 @@ impl RefIndex {
         let postings = rd_u32_vec(r, np)?;
         validate(genomes.len(), &hashes, &offsets, &postings)?;
         let mut ix = Self::assemble(ksize, scaled, seed, genomes, hashes, offsets, postings);
+        if let Some(m) = &manifest {
+            ix.non_fungal = non_fungal_phyla(m);
+        }
         ix.manifest = manifest;
         Ok((ix, 0))
     }
@@ -767,6 +781,26 @@ pub(crate) fn get_varint(buf: &[u8], pos: &mut usize) -> Option<u64> {
             return None;
         }
     }
+}
+
+/// The `non_fungal_phyla` list of an index manifest (empty when absent or not JSON; needs the `json` feature to be read).
+#[cfg(feature = "json")]
+pub fn non_fungal_phyla(manifest: &str) -> Vec<String> {
+    serde_json::from_str::<serde_json::Value>(manifest)
+        .ok()
+        .and_then(|v| {
+            v["non_fungal_phyla"].as_array().map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(String::from))
+                    .collect()
+            })
+        })
+        .unwrap_or_default()
+}
+
+#[cfg(not(feature = "json"))]
+pub fn non_fungal_phyla(_manifest: &str) -> Vec<String> {
+    Vec::new()
 }
 
 #[cfg(test)]
