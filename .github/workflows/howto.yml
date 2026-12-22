@@ -1,0 +1,42 @@
+name: Tutorial
+# docs/tutorial.md is run end to end: its `sh run` blocks (get the pinned reference index, classify six public genomes,
+# validate, popsketch demo and a three-genome cohort) and then the checks in scripts/tutorial/run_howto.py.
+on:
+  pull_request:
+    paths: ["docs/tutorial.md", "scripts/tutorial/**", "tests/python/test_howto.py", "examples/**", "scripts/fetch_examples.sh", "crates/**", "data/golden/**", ".github/workflows/howto.yml"]
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  howto:
+    name: tutorial (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: System library for the xz reader (liblzma)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y -q liblzma-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build gmg and popsketch
+        run: cargo build --release -p gmg-cli -p popsketch
+      - name: Run the tutorial and check its results
+        run: python3 scripts/tutorial/run_howto.py --workdir "$RUNNER_TEMP/howto_work"
+      - name: Python tests for the tutorial runner
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q pytest
+          "$RUNNER_TEMP/venv/bin/python" -m pytest -q tests/python/test_howto.py
+      - name: Keep the log on failure
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: howto-log-${{ matrix.os }}
+          path: ${{ runner.temp }}/howto_work/howto.log

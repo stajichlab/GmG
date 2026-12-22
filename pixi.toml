@@ -3,7 +3,7 @@
 #   pixi run test-oracle-data   the sourmash-crate oracle on the pilot genomes in data/genomes (gitignored; fails without them)
 #   pixi run pytest      every Python test: tests/python and scripts/test_*.py (skips are listed: -rsx)
 #   pixi run shell-test  the popsra shell tests (scripts/test_popsra_*.sh; no data, no network; needs bash >= 4)
-#   pixi run build       release build of the `gmg` CLI -> target/release/gmg
+#   pixi run build       release build of gmg and popsketch -> target/release/
 #   pixi run wasm        build gmg-wasm and generate JS bindings (nodejs + web targets) in crates/gmg-wasm/pkg-*
 #   pixi run wasm-test   run the Node smoke test against the wasm build
 #   pixi run -e bio ...  same plus sourmash / mash / skani / ncbi-datasets for reference comparisons
@@ -55,7 +55,12 @@ bash scripts/test_popsra_chunks.sh &&
 bash scripts/test_popsra_fetch_chunks.sh &&
 bash scripts/test_popsra_sketch_hook.sh target/release/popsketch
 """
-build = "cargo build --release -p gmg-cli"
+build = "cargo build --release -p gmg-cli -p popsketch"
+
+[tasks.howto]
+# the runnable tutorial (docs/tutorial.md): runs its commands in ./howto_work and checks the results
+depends-on = ["build"]
+cmd = "python3 scripts/tutorial/run_howto.py --workdir howto_work"
 
 [tasks.wasm-build]
 cmd = "cargo build --release --target wasm32-unknown-unknown -p gmg-wasm"
