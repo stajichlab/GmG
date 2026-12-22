@@ -17,10 +17,15 @@ pub struct Thresholds {
     /// reference, and wrong whenever it is not. Set above 1.0 to switch the field off.
     pub tentative_genus_min_ani: f64,
     /// Reference-size cap in base pairs (n_hashes x scaled): a top hit to a reference larger than this, with ANI below
-    /// `CAP_EXEMPT_ANI` and not a non-fungal decoy, withholds every rank (`reference_too_large`). Infinity = off (the default).
-    /// Proposed value 1e8 (calibration/ref-size-cap-227, docs/recalibration.md): above it the best hit is almost always a chance match.
+    /// `CAP_EXEMPT_ANI` and not a non-fungal decoy, withholds every rank (`reference_too_large`, genus and species included;
+    /// a tentative genus is withheld too). Default `DEFAULT_MAX_REF_BP`; infinity (`null` in a threshold file) switches it off.
+    /// Above 1e8 bp the best hit is almost always a chance match (docs/recalibration.md, issue #227).
     pub max_ref_bp: f64,
 }
+
+/// Default reference-size cap: 1e8 bp, about 10,000 hashes at scaled 10000 or 5,000 at scaled 20000 (the cap is in bp so it
+/// transfers across scalings). Chosen on the BFD leave-genus-out runs; see docs/recalibration.md.
+pub const DEFAULT_MAX_REF_BP: f64 = 1e8;
 
 /// Hits at or above this ANI are never capped, and the classifier's `not_fungal` rule uses the same value (classify.rs).
 pub const CAP_EXEMPT_ANI: f64 = 0.90;
@@ -43,7 +48,7 @@ impl Default for Thresholds {
             margin: 0.9,
             top_n: 10,
             tentative_genus_min_ani: 0.7765,
-            max_ref_bp: f64::INFINITY,
+            max_ref_bp: DEFAULT_MAX_REF_BP,
         }
     }
 }

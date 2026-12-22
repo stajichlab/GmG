@@ -148,9 +148,17 @@ impl Thresholds {
                 .ok_or_else(|| bad("tentative_genus_min_ani", "a number"))?;
         }
         if let Some(t) = obj.get("max_ref_bp") {
-            th.max_ref_bp = t
-                .as_f64()
-                .ok_or_else(|| bad("max_ref_bp", "a number (base pairs)"))?;
+            // `null` switches the reference-size cap off (infinity); a number is the cap in base pairs
+            th.max_ref_bp = if t.is_null() {
+                f64::INFINITY
+            } else {
+                t.as_f64().ok_or_else(|| {
+                    bad(
+                        "max_ref_bp",
+                        "a number (base pairs), or null to switch the cap off",
+                    )
+                })?
+            };
         }
         Ok(th)
     }
@@ -205,7 +213,21 @@ mod tests {
         let capped = Thresholds::from_json_str(r#"{"max_ref_bp": 1e8}"#).unwrap();
         assert_eq!(capped.max_ref_bp, 1e8);
         assert!(Thresholds::from_json_str(r#"{"max_ref_bp": "big"}"#).is_err());
-        assert!(Thresholds::default().max_ref_bp.is_infinite());
+        assert_eq!(
+            Thresholds::default().max_ref_bp,
+            crate::call::DEFAULT_MAX_REF_BP
+        );
+        // a threshold file without the key keeps the default cap; null switches it off
+        assert_eq!(
+            Thresholds::from_json_str(r#"{"top_n": 3}"#)
+                .unwrap()
+                .max_ref_bp,
+            1e8
+        );
+        assert!(Thresholds::from_json_str(r#"{"max_ref_bp": null}"#)
+            .unwrap()
+            .max_ref_bp
+            .is_infinite());
     }
 
     #[test]
