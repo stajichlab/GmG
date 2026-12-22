@@ -3,7 +3,7 @@
 
 Input: records.tsv from bench/F1_fusariumid/parse_fusariumid.py (columns species, genus, complex, ...).
 Output (stdout): TSV `species complex collapse` with a comment header, embedded by gmg-core
-(crates/gmg-core/data/species_complexes.tsv).
+and read by gmg with `--species-complexes` (not shipped; scripts/fetch_species_complexes.sh runs both steps).
 
 * complex: the FusariumID group with `F.` expanded and the abbreviation kept, e.g.
   `Fusarium oxysporum species complex (FOSC)`; genera that FusariumID lists as a group (Neocosmospora, Bisifusarium, ...)
@@ -14,7 +14,7 @@ Output (stdout): TSV `species complex collapse` with a comment header, embedded 
   most of them under Fusarium (e.g. Fusarium solani).
 * A species listed under several groups keeps the group of most of its records.
 
-usage: make_species_complexes.py records.tsv [--collapse FOSC] [--source TEXT] > species_complexes.tsv
+usage: make_species_complexes.py records.tsv [--collapse FOSC] [--source TEXT] > species_complexes.tsv  (or scripts/fetch_species_complexes.sh)
 """
 import argparse
 import collections

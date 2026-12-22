@@ -1,6 +1,8 @@
 //! Turn raw search hits into per-rank taxon calls with confidence features.
 
+use crate::complexes::ComplexTable;
 use crate::index::{Hit, RefIndex, RANKS};
+use std::sync::Arc;
 
 /// Per-rank acceptance thresholds. The defaults are placeholders; calibrate them with the
 /// leave-one-out benchmark (`gmg bench`) and load the result with `Thresholds::from_json_like`.
@@ -21,6 +23,8 @@ pub struct Thresholds {
     /// a tentative genus is withheld too). Default `DEFAULT_MAX_REF_BP`; infinity (`null` in a threshold file) switches it off.
     /// Above 1e8 bp the best hit is almost always a chance match (docs/recalibration.md, issue #227).
     pub max_ref_bp: f64,
+    /// Species complexes (FusariumID-derived, not shipped: see `complexes`). `None` = no table loaded, no complex is reported.
+    pub species_complexes: Option<Arc<ComplexTable>>,
 }
 
 /// Default reference-size cap: 1e8 bp, about 10,000 hashes at scaled 10000 or 5,000 at scaled 20000 (the cap is in bp so it
@@ -49,6 +53,7 @@ impl Default for Thresholds {
             top_n: 10,
             tentative_genus_min_ani: 0.7765,
             max_ref_bp: DEFAULT_MAX_REF_BP,
+            species_complexes: None,
         }
     }
 }
@@ -308,7 +313,8 @@ pub fn guess_from_hits(index: &RefIndex, qlen: usize, hits: &[Hit], th: &Thresho
         .as_ref()
         .filter(|_| calls[4].is_some() && ani >= crate::complexes::COMPLEX_MIN_ANI)
         .and_then(|sp| {
-            crate::complexes::lookup(sp).map(|e| ComplexCall {
+            let table = th.species_complexes.as_deref()?;
+            crate::complexes::lookup(table, sp).map(|e| ComplexCall {
                 complex: e.complex.clone(),
                 nearest_species: sp.clone(),
                 collapsed: e.collapse,
@@ -368,8 +374,14 @@ mod tests {
             (9000..10000).collect(),
         );
         let ix = b.build(4);
+        let table = crate::complexes::parse(
+            "species\tcomplex\tcollapse\n\
+             Fusarium oxysporum\tFusarium oxysporum species complex (FOSC)\t1\n\
+             Fusarium graminearum\tFusarium graminearum species complex (FSAMSC)\t0\n",
+        );
         let th = Thresholds {
             min_shared: [1; 6],
+            species_complexes: Some(std::sync::Arc::new(table)),
             ..Default::default()
         };
         // identical to the FOSC genome: species withheld, complex reported, nearest species kept

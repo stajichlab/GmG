@@ -3,7 +3,7 @@
 //! Each finished input is appended to `results.jsonl` immediately, so a killed run can be resumed (`--resume`);
 //! the TSV files and the manifest are generated from that file at the end. Schema version: see `SCHEMA_VERSION`.
 
-use crate::{load_index, load_thresholds, sketch_paths};
+use crate::{attach_complexes, load_index, load_thresholds, sketch_paths};
 use anyhow::{Context, Result};
 use gmg_core::classify::{
     classify, error_record, exclusion_mask, hits_tsv, relationship_label, relationships,
@@ -37,6 +37,7 @@ pub struct RunArgs {
     pub index: PathBuf,
     pub out: PathBuf,
     pub thresholds: Option<String>,
+    pub species_complexes: Option<PathBuf>,
     pub kind: String,
     pub min_abund: Option<u32>,
     pub max_reads: Option<u64>,
@@ -197,7 +198,8 @@ pub fn run(args: RunArgs) -> Result<()> {
         kind: &args.kind,
     })?;
     let ix = load_index(&args.index)?;
-    let (th, th_name) = load_thresholds(args.thresholds.as_deref())?;
+    let (mut th, th_name) = load_thresholds(args.thresholds.as_deref())?;
+    let n_complex_species = attach_complexes(&mut th, args.species_complexes.as_deref())?;
     fs::create_dir_all(&args.out)?;
     let jsonl = args.out.join("results.jsonl");
 
@@ -354,6 +356,7 @@ pub fn run(args: RunArgs) -> Result<()> {
         "exclusion": {"ids_file": args.exclude_ids.as_ref().map(|p| p.display().to_string()), "n_ids": excl.len(),
                       "level": args.exclude_level.map(|l| format!("{l:?}"))},
         "thresholds": {"name": th_name, "values": thresholds_json(&th), "reads_species_min_ani": READS_SPECIES_MIN_ANI},
+        "species_complexes": {"table": args.species_complexes.as_ref().map(|p| p.display().to_string()), "n_species": n_complex_species},
         "status_counts": counts,
         "inputs": results.iter().map(|r| {
             let mut v = json!({"id": r["id"], "path": r["path"], "size_bytes": r["size_bytes"],

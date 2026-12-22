@@ -3,7 +3,7 @@
 
 Applies the same rule as gmg-core (`call.rs`): a species call needs top ANI >= 0.9938 (the default species gate; other
 gates ignored, as in genome_resolution.py); when the species vote is in a collapsing complex of
-crates/gmg-core/data/species_complexes.tsv and the top ANI >= 0.98, the complex is reported instead.
+the species-complex table (`--species-complexes`, built by scripts/fetch_species_complexes.sh; not shipped) and the top ANI >= 0.98, the complex is reported instead.
 Scored against the FusariumID labels (genome_results/labels.tsv): a species call is right when the top hit's FusariumID
 label equals the query's; a complex call is right when the query's FusariumID species is in that complex.
 
