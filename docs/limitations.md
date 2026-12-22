@@ -1,5 +1,7 @@
 # What GmG can and cannot say
 
+> **Versions.** Every number on this page is for index 2026.10.5 and binary `gmg-ca8e3b9` (2026-10-31) unless its row says another binary. The v0.4.0 candidate is checked against that binary by the validation regression (`docs/releasing.md`, step 2a); the rows it moved are updated here with the binary's version. Until then, the calls of v0.4.0 can differ from the table in the ways the CHANGELOG lists (schema 10, species complexes, read abundance and coverage rules, reference-size cap).
+
 GmG compares the k-mer content of an input with a reference collection and reports how similar the input is to the closest reference genomes. Everything below is a measurement on the reference and datasets listed in [reports/validation/README.md](../reports/validation/README.md) (index release 2026.10.5: 23,677 genomes = 23,597 BFD fungi plus 80 non-fungal decoys, scaled = 10000, binary `gmg-ca8e3b9`, default `known` thresholds). The headline precision rows below were re-measured on that release (2026-10-31); the earlier-release values are in the "earlier release" notes of `reports/validation/truth_set.md` and `reports/validation/README.md`. Numbers will change with the reference and are re-measured for each index release.
 
 ## What a result means
