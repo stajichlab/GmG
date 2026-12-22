@@ -64,12 +64,12 @@ Findings (precision of the fixed gate's calls, phylum / class / order / family):
    The expectation is therefore empirical: the ratio shared / (query hashes x reference hashes) ranks calls about as well as the reference size
    (decoy-removed phylum, precision of the top 90% and 75% of calls: ratio 0.981 and 0.991; reference size 0.991 and 0.992; ANI 0.949 and 0.964).
 
-**Options** (not adopted; the gate is unchanged):
+**Options** (decided 2026-12-21: option (b) is the default; see the last paragraph of this section):
 * (a) Keep the fixed gate and document the reference-size effect (limitations).
 * (b) Add a reference-size cap to the calls: a hit to a reference above about 1e8 bp (n_hashes x scaled) gives no call at phylum to family. At scaled 10000
   that is 10,000 hashes: it removes 951 of 17,273 decoy-removed phylum calls, 873 class, 613 order, 397 family, and about 9% of the removed phylum calls were right (84 of 951).
-  The cap is in bp so that it transfers across scaled values (5,000 hashes at scaled 20000). The analysis covers phylum to family only; whether the cap should apply to genus and species is not analysed.
-* The cap would have to be checked against the decoy path in `gmg classify` before it is adopted, because the decoys are the largest references in the index.
+  The cap is in bp so that it transfers across scaled values (5,000 hashes at scaled 20000). The analysis covers phylum to family; by the decision it applies to genus and species too (at ANI below 0.90 they are not called in any case, so there it changes only the withheld code and removes tentative genera).
+* The cap was checked on the `gmg classify` path (the decoy re-call) in #274: 6 of 199 Indigo fungi lose a phylum call, and 6 of 15 held-out non-fungal genomes and 1 of 81 decoys lose a wrong one.
 
 **Scaled 20000** (`bench/A227_low_ani_gate/s20000_log.md`): an index built with `gmg build --scaled 20000` from the same sketches (23,597 genomes; the 80 decoys and 10 other genomes are not in the query set and were skipped), then the log-mode bench on all 23,593 queries with a hit.
 This index has **no decoys**, so only the decoy-removed view is comparable (the as-benched s10000 view had them).
@@ -99,7 +99,9 @@ Three candidate rules only remove calls from the fixed gate: a size cap in bp; a
 * **Family is a trade-off, not a clear win.** At scaled 10000, family held-out precision at 75% kept is 0.835 for the ratio (82.6% of calls kept) against 0.811 for the cap (90.2% kept).
 * So a shared-hash term adds nothing beyond the reference-size cap at matched share, on these data. The earlier shared-hash dependence at scaled 20000 is absorbed by the size cap once the held-out calls are scored.
 
-So the decision is: a reference-size cap in bp is supported at both scalings. A shared-hash term or a chance ratio is not better than the cap on held-out data, so neither is recommended. Nothing is adopted yet.
+So the decision is: a reference-size cap in bp is supported at both scalings. A shared-hash term or a chance ratio is not better than the cap on held-out data, so neither is recommended.
+
+**Decided (owner, 2026-12-21):** the cap of 1e8 bp (`DEFAULT_MAX_REF_BP`, `reference_too_large`) is the default for every rank, and `"max_ref_bp": null` switches it off. The validation tables in `reports/validation/` predate it and are re-measured by the release regression run (#228).
 
 ## What does not need re-calibration
 
