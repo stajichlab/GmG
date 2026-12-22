@@ -112,6 +112,27 @@ assert.ok(html.includes("Classification report") && html.includes("Relationships
 ix.use_thresholds("novel");
 assert.equal(JSON.parse(ix.run_json("", 0)).thresholds.name, "novel");
 assert.throws(() => ix.use_thresholds("nope"));
+// the species-complex table (not shipped; loaded from its text) gives the same records as `gmg run --species-complexes`
+const cxText = "species\tcomplex\tcollapse\nFusarium sp1\tTest Fusarium species complex (TFSC)\t1\n";
+const cxFile = path.join(tmp, "cx.tsv");
+fs.writeFileSync(cxFile, cxText);
+const out2 = path.join(tmp, "out_cx");
+run("run", inp, "--index", path.join(tmp, "ix.gmgi"), "--species-complexes", cxFile, "-o", out2, "--no-report", "-q");
+const byId2 = Object.fromEntries(fs.readFileSync(path.join(out2, "results.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l)).map((r) => [r.id, r]));
+const ix2 = new Index(new Uint8Array(fs.readFileSync(path.join(tmp, "ix.gmgi"))));
+assert.equal(ix2.load_species_complexes(cxText), 1);
+const wasmCx = names.map((n) => JSON.parse(ix2.classify(stem(n), n, new Uint8Array(Buffer.from(files[n])), "auto", 0, 0n, 5)));
+names.forEach((n, i) => {
+  const cli = byId2[stem(n)];
+  cli.path = path.basename(cli.path);
+  if (cli.guess) cli.guess.query = path.basename(cli.guess.query);
+  close(wasmCx[i], cli, `complex record ${stem(n)}`);
+});
+const exCx = wasmCx.find((r) => r.id === "exact_1");
+assert.equal(exCx.guess.species_complex.collapsed, true);
+assert.equal(exCx.guess.calls.species.taxon, null, "the species call is withheld for a collapsing complex");
+assert.equal(wasmRecs.find((r) => r.id === "exact_1").guess.species_complex, null, "no complex without a table");
+ix2.free();
 ix.free();
 fs.rmSync(tmp, { recursive: true });
 console.log(`gmg-wasm parity OK: ${names.length} inputs give identical records, results.tsv, hits.tsv and relationships in wasm and the CLI`);

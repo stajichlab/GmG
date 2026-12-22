@@ -213,6 +213,11 @@ async function addExample(ex, btn) {
 
 // ---------------------------------------------------------------- running
 $("th").onchange = () => worker.postMessage({ type: "thresholds", name: $("th").value });
+// the species-complex table is optional and not bundled: the user picks their own complexes.tsv (see docs/web.md)
+$("complexes").onchange = async () => {
+  const f = $("complexes").files[0];
+  worker.postMessage({ type: "complexes", text: f ? await f.text() : "" });
+};
 const GC = "https://hyphaltip.goatcounter.com";
 // GoatCounter event: one count per press of Classify, nothing about the files (the script may be blocked or still loading)
 const countRun = () => { try { window.goatcounter?.count({ path: "classification-started", title: "Classification started", event: true }); } catch { /* counting is optional */ } };
@@ -257,6 +262,8 @@ worker.onmessage = (e) => {
     setStatus($("index-status"), "Downloaded. Building the index in memory (a few seconds)…");
   } else if (m.type === "index-ready") {
     showIndex(m.info);
+  } else if (m.type === "complexes-ready") {
+    setStatus($("complexes-status"), m.n == null ? "The table is read when an index is loaded." : m.n ? `${m.n} species in the table: their complexes are reported.` : "No table: no species complex is reported.");
   } else if (m.type === "progress") {
     showProgress($("run-bar"), m.i / m.n);
     setStatus($("run-status"), `Classifying ${m.i + 1} of ${m.n}: ${m.name}`);
