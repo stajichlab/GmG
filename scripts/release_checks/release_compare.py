@@ -9,7 +9,7 @@ usage: release_compare.py OUT.md --order V1,V2,... --set NAME=truth.tsv|- [--exc
   --decoys    meta_decoys.tsv (ids of the non-fungal decoy genomes)
 For every consecutive pair of releases and every set: queries whose status or call at any rank changed, with the cause of each change in
 this order: the old top hit was excluded from the new release; a decoy is now (or no longer) the top hit; the same top hit with another
-label (taxonomy update); another nearest genome; other (thresholds, flags). With a truth table: precision and called share per rank per
+label (taxonomy update); the reference-size cap; another nearest genome; other (votes, withholding rules, thresholds, flags). With a truth table: precision and called share per rank per
 release, and the RE-CALIBRATION TRIGGER (docs/recalibration.md): exit code 3 and a line `TRIGGER` when a rule fires.
 """
 import argparse, collections, csv, math, sys
@@ -64,7 +64,12 @@ def cause(o, n):
     if (th_n in decoys) != (th_o in decoys):
         return "a decoy genome is (no longer) the top hit"
     if th_o and th_o == th_n:
-        return "same top hit, new label (taxonomy update)"
+        # the same genome: a label change is a taxonomy update; otherwise the call changed for another reason
+        if (o.get("top_hit_label"), o.get("top_hit_species")) != (n.get("top_hit_label"), n.get("top_hit_species")):
+            return "same top hit, new label (taxonomy update)"
+        if "reference_too_large" in (o.get("withheld") or "") + (n.get("withheld") or ""):
+            return "reference-size cap (withheld in one of the releases)"
+        return "same top hit, same label (votes, withholding rules, thresholds or flags)"
     if th_o != th_n:
         return "another nearest genome"
     return "other (thresholds, flags)"
