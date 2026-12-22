@@ -58,14 +58,26 @@ impl Index {
 
     /// Choose a built-in threshold set: "known" (default), "permissive", "novel" or "markers" (FusariumID marker index).
     fn use_thresholds(&mut self, name: &str) -> PyResult<()> {
+        let complexes = self.th.species_complexes.clone();
         self.th = Thresholds::builtin(name).ok_or_else(|| {
             PyValueError::new_err(format!(
                 "unknown threshold set '{name}' ({})",
                 gmg_core::BUILTIN_THRESHOLD_NAMES.join(", ")
             ))
         })?;
+        self.th.species_complexes = complexes;
         self.th_name = name.to_string();
         Ok(())
+    }
+
+    /// Load a species-complex table (the file `scripts/fetch_species_complexes.sh` writes from a FusariumID download; not
+    /// shipped). Returns the number of species. Without it no complex is reported. Kept across `use_thresholds`.
+    fn load_species_complexes(&mut self, path: &str) -> PyResult<usize> {
+        let text = std::fs::read_to_string(path).map_err(|e| PyIOError::new_err(format!("{path}: {e}")))?;
+        let table = gmg_core::complexes::parse(&text);
+        let n = table.len();
+        self.th.species_complexes = Some(std::sync::Arc::new(table));
+        Ok(n)
     }
 
     #[getter]

@@ -49,10 +49,22 @@ impl Index {
 
     /// Choose a built-in threshold set: `known` (default), `permissive` or `novel`.
     pub fn use_thresholds(&mut self, name: &str) -> Result<(), JsError> {
+        let complexes = self.th.species_complexes.clone();
         self.th = Thresholds::builtin(name)
             .ok_or_else(|| JsError::new(&format!("unknown threshold set '{name}'")))?;
+        self.th.species_complexes = complexes;
         self.th_name = name.to_string();
         Ok(())
+    }
+
+    /// Load a species-complex table from its text (`species<TAB>complex<TAB>collapse`, written by
+    /// `scripts/fetch_species_complexes.sh` from a FusariumID download; not shipped). Returns the number of species.
+    /// Without a table no complex is reported. Kept across `use_thresholds` and `set_thresholds`.
+    pub fn load_species_complexes(&mut self, text: &str) -> usize {
+        let table = gmg_core::complexes::parse(text);
+        let n = table.len();
+        self.th.species_complexes = Some(std::sync::Arc::new(table));
+        n
     }
 
     /// Classify one file held in memory and return its record, the same line `gmg run` writes to `results.jsonl`
@@ -178,7 +190,9 @@ impl Index {
 
     /// Replace the call thresholds with a JSON string (same keys as `gmg guess --thresholds`).
     pub fn set_thresholds(&mut self, json: &str) -> Result<(), JsError> {
+        let complexes = self.th.species_complexes.clone();
         self.th = Thresholds::from_json_str(json).map_err(|e| JsError::new(&e))?;
+        self.th.species_complexes = complexes;
         Ok(())
     }
 

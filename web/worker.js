@@ -1,5 +1,5 @@
 // Web Worker: loads the index, classifies files and renders the outputs. All heavy work happens here, off the UI thread.
-// Messages in:  {type:'index', url, size} | {type:'index', file} | {type:'thresholds', name}
+// Messages in:  {type:'index', url, size} | {type:'index', file} | {type:'thresholds', name} | {type:'complexes', text}
 //               {type:'classify', files:[File], opts:{maxReads, minAbund, top}} | {type:'cancel'}
 // Messages out: {type:'version', version} {type:'index-progress', loaded, total} {type:'index-stage', stage:'build'} {type:'index-ready', info} {type:'progress', i, n, name}
 //               {type:'record', record} {type:'done', ...outputs} {type:'error', message}
@@ -9,6 +9,7 @@ import { readHead, readWhole } from "./readhead.js";
 const CACHE = "gmg-index-v1";
 let ix = null;
 let thresholds = "known";
+let complexesText = ""; // species-complex table text (optional, user-supplied)
 let cancelled = false;
 const ready = init().then(() => post({ type: "version", version: version() }));
 
@@ -49,6 +50,7 @@ function setIndex(bytes) {
   if (ix) ix.free();
   ix = new Index(bytes);
   ix.use_thresholds(thresholds);
+  ix.load_species_complexes(complexesText);
   let manifest = null;
   try { manifest = JSON.parse(ix.manifest() || "null"); } catch { /* none */ }
   post({ type: "index-ready", info: { n_genomes: ix.n_genomes(), k: ix.ksize(), scaled: ix.scaled(), manifest } });
@@ -107,6 +109,9 @@ self.onmessage = async (e) => {
     } else if (m.type === "thresholds") {
       thresholds = m.name;
       if (ix) ix.use_thresholds(m.name);
+    } else if (m.type === "complexes") {
+      complexesText = m.text || "";
+      post({ type: "complexes-ready", n: ix ? ix.load_species_complexes(complexesText) : null });
     } else if (m.type === "classify") {
       if (!ix) throw new Error("load a reference index first");
       await classifyAll(m.files, m.opts || {});
