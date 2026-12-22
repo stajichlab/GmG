@@ -27,7 +27,8 @@ module load ncbi_datasets/18.30.1 2>/dev/null || true   # post-freeze batches on
 
 case "${STAGE:?set STAGE=sets|batch|compare}" in
   sets)
-    "$R" prepare "$WORK" || exit 1
+    # prepare once: the post-freeze batch jobs read WORK/batches while the sets run
+    [ -s "$WORK/sheets/truth.tsv" ] || "$R" prepare "$WORK" || exit 1
     "$R" set "$WORK" truth "$PREV_LABEL" "$PREV" "$INDEX" || exit 1
     "$R" set "$WORK" truth "$CAND_LABEL" "$CAND" "$INDEX" || exit 1
     "$R" set "$WORK" reads "$PREV_LABEL" "$PREV" "$INDEX" || exit 1
