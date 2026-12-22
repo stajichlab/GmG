@@ -20,10 +20,11 @@ fi
 src="$1"
 out="$2"
 shift 2
-collapse_arg=()
+collapse=FOSC
 if [ "${1:-}" = "--collapse" ]; then
-  collapse_arg=(--collapse "${2:?--collapse needs a complex abbreviation}")
+  collapse="${2:?--collapse needs a complex abbreviation}"
 fi
+# no empty-array expansion here: macOS /bin/bash (3.2) aborts on "${arr[@]}" under set -u
 
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/.." && pwd)"
@@ -43,6 +44,7 @@ case "$src" in
 esac
 
 python3 -I "$repo/bench/F1_fusariumid/parse_fusariumid.py" "$fasta" "$work/parsed"
-python3 -I "$repo/scripts/make_species_complexes.py" "$work/parsed/records.tsv" "${collapse_arg[@]}" \
+python3 -I "$repo/scripts/make_species_complexes.py" "$work/parsed/records.tsv" --collapse "$collapse" \
   --source "FusariumID (fusarium.org) download, $(basename "$src"); built by scripts/fetch_species_complexes.sh" > "$out"
+[ -s "$out" ] || { echo "no table written to $out" >&2; exit 1; }
 echo "wrote $(grep -cv '^#\|^species	' "$out") species to $out" >&2
