@@ -124,3 +124,24 @@ def test_tsv_text(world):
     lines = tsv.strip().split("\n")
     assert lines[0].startswith("query_id\t") and lines[1].startswith("copy\t")
     assert gmg.hits_tsv_text(recs).startswith("query_id\t")
+
+
+def test_species_complex_table_is_loaded_from_a_file_and_kept_across_thresholds(world, tmp_path):
+    """Without a table no complex is reported; with one, the copy of Fusarium gamma is named as its complex and its species
+    call is withheld (collapse=1). The table survives use_thresholds."""
+    d, _, _ = world
+    table = tmp_path / "complexes.tsv"
+    table.write_text("species\tcomplex\tcollapse\nFusarium gamma\tTest Fusarium species complex (TFSC)\t1\n")
+    path = str(d / "in" / "copy.fa")
+    ix = gmg.Index(str(d / "ix.gmgi"))
+    assert ix.classify(path)["guess"]["species_complex"] is None
+    assert ix.load_species_complexes(str(table)) == 1
+    rec = ix.classify(path)
+    assert rec["guess"]["species_complex"]["collapsed"] is True
+    assert "TFSC" in rec["guess"]["species_complex"]["complex"]
+    assert rec["guess"]["calls"]["species"]["taxon"] is None
+    ix.use_thresholds("novel")  # stricter: this small copy is not called a genus here, so no complex is reported
+    ix.use_thresholds("known")  # the table must still be there after switching sets
+    assert ix.classify(path)["guess"]["species_complex"]["collapsed"] is True
+    with pytest.raises(OSError):
+        ix.load_species_complexes(str(tmp_path / "missing.tsv"))
