@@ -10,6 +10,7 @@ Code releases are tags `vX.Y.Z`; reference indexes are separate releases (`index
    * `CITATION.cff` (`version`; add `date-released` when the tag is made);
    * the install snippet in `README.md` (`V=vX.Y.Z`);
    * `CHANGELOG.md`: a section `## vX.Y.Z (date)`, replacing `## Unreleased`, with the date of the tag, not of the PR.
+   After the regression run, regenerate the numbers page from the reports with `python3 scripts/make_numbers_table.py` (`docs/numbers.md`; its test fails until the page matches the reports).
    `scripts/release_checks/` and `docs/limitations.md` name the binary and index behind each published number: if the release changes calls, re-measure (see the regression run in #228) and say so in the changelog.
 2. Wait for every check on the PR, then merge it. Then wait for the **Golden panel** run that the merge starts on `main` to pass.
    The GitHub release and the PyPI upload are gated on it (#230): their `golden-gate` job fails unless `golden.yml` already passed on the exact commit the tag points at.
