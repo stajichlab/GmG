@@ -1,7 +1,7 @@
 //! Turn raw search hits into per-rank taxon calls with confidence features.
 
 use crate::complexes::ComplexTable;
-use crate::index::{Hit, RefIndex, RANKS};
+use crate::index::{is_placeholder_species, Hit, RefIndex, RANKS};
 use std::sync::Arc;
 
 /// Per-rank acceptance thresholds. The defaults are placeholders; calibrate them with the
@@ -112,6 +112,9 @@ pub struct Guess {
     /// `tentative_genus_min_ani` all hold
     pub tentative_genus: Option<Tentative>,
     pub species_complex: Option<ComplexCall>,
+    /// a provisional species name (`sp.`, `cf.`, `aff.`, `nr.`, `spp.`) of a near-best hit, set only when that name is why the
+    /// species vote is empty (#241); `withheld` then says so (code `placeholder_species`, #280)
+    pub placeholder_species: Option<String>,
 }
 
 /// Why a rank was not called: the first rank whose vote exists but failed its threshold (or no hit at all).
@@ -136,7 +139,19 @@ impl Guess {
             });
         };
         for (r, v) in self.votes.iter().enumerate() {
-            if v.taxon.is_none() || self.calls[r].is_some() {
+            if self.calls[r].is_some() {
+                continue;
+            }
+            if v.taxon.is_none() {
+                if let (5, Some(name)) = (r, &self.placeholder_species) {
+                    return Some(Withheld {
+                        rank: 5,
+                        code: "placeholder_species",
+                        detail: format!(
+                            "the species of a near-best hit is provisional ('{name}'): it does not vote as a species (#241)"
+                        ),
+                    });
+                }
                 continue;
             }
             if r == 5 {
@@ -217,6 +232,7 @@ pub fn guess_from_hits(index: &RefIndex, qlen: usize, hits: &[Hit], th: &Thresho
             hits: vec![],
             tentative_genus: None,
             species_complex: None,
+            placeholder_species: None,
         };
     };
     let g = &index.genomes[top.genome as usize];
@@ -323,6 +339,15 @@ pub fn guess_from_hits(index: &RefIndex, qlen: usize, hits: &[Hit], th: &Thresho
     if species_complex.as_ref().is_some_and(|c| c.collapsed) {
         calls[5] = None;
     }
+    // the species vote is empty because a near-best hit has a provisional species name (#241, #280)
+    let placeholder_species = if votes[5].taxon.is_none() {
+        voters.iter().find_map(|h| {
+            let name = &index.genomes[h.genome as usize].lineage[5];
+            (!name.is_empty() && is_placeholder_species(name)).then(|| name.clone())
+        })
+    } else {
+        None
+    };
     Guess {
         query_hashes: qlen,
         top: Some(topinfo),
@@ -330,6 +355,7 @@ pub fn guess_from_hits(index: &RefIndex, qlen: usize, hits: &[Hit], th: &Thresho
         calls,
         tentative_genus,
         species_complex,
+        placeholder_species,
         hits: hits
             .iter()
             .take(th.top_n)
@@ -471,6 +497,33 @@ mod tests {
         // nothing shared -> no calls
         let g = guess(&ix, &[5000, 5001], &|_| false, &th);
         assert!(g.calls.iter().all(|c| c.is_none()));
+    }
+
+    #[test]
+    fn a_provisional_species_name_is_named_as_the_reason_its_species_is_withheld() {
+        let mut b = IndexBuilder::new(21, 1, 42);
+        b.add(m("p1", "Fusarium", "Fusarium sp. X1"), (0..1000).collect());
+        let ix = b.build(4);
+        let th = Thresholds {
+            min_shared: [1; 6],
+            ..Default::default()
+        };
+        let g = guess(&ix, &(0..1000).collect::<Vec<_>>(), &|_| false, &th);
+        assert_eq!(g.calls[4].as_deref(), Some("Fusarium"));
+        assert_eq!(g.calls[5], None);
+        let w = g.withheld(&th).expect("withheld");
+        assert_eq!((w.rank, w.code), (5, "placeholder_species"), "{w:?}");
+        assert!(w.detail.contains("Fusarium sp. X1"));
+        // a named species that is not provisional keeps its own code
+        let mut b = IndexBuilder::new(21, 1, 42);
+        b.add(
+            m("o1", "Fusarium", "Fusarium oxysporum"),
+            (0..1000).collect(),
+        );
+        let ix = b.build(4);
+        let g = guess(&ix, &(0..1000).collect::<Vec<_>>(), &|_| false, &th);
+        assert_eq!(g.placeholder_species, None);
+        assert_eq!(g.calls[5].as_deref(), Some("Fusarium oxysporum"));
     }
 
     #[test]
