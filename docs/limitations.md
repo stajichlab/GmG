@@ -60,9 +60,24 @@ The cutoffs are fitted to the precision of calls counted per query: each query w
 What this means in practice:
 
 * A called genus or family is right for about 95% of queries, but for a typical taxon it is right less often than that: the taxa with many genomes dominate the average, and the small, thinly sampled taxa are called less accurately.
-* The cutoffs are uncertain. Resampling taxa moves the genus cutoff across 0.95-0.995 and the phylum cutoff across 0.82-0.86. The shipped values are quoted to four digits, but the digits beyond the second decimal are not supported.
+* The cutoffs are uncertain, in ANI units: resampling taxa moves the fitted genus cutoff between 0.952 and 0.995 and the fitted phylum cutoff between 0.817 and 0.864 (the table above). The shipped cutoffs below are exact code constants, quoted to four digits so that they match the code. The spread is the uncertainty of the fit: the digits beyond the second decimal are not supported by this data.
 * Species calls are withheld by the calibration, so no species threshold meets the target in this data.
 * Limiting each taxon to a fixed number of queries when fitting (`GMG_CAP` in `scripts/release_checks/analyze_bench.py`) was tested with 5, 20, 35, 50, 70 and 100 per taxon. With 5, most ranks are withheld; from 20 up, family and genus are withheld and the phylum, class and order cutoffs stay near their uncapped values. Caps of 20, 35, 50, 70 and 100 were also tested: each one withholds family and genus, and the cap helps phylum precision (macro over taxa) but lowers class. No cap is the default (decided); the cap stays available as `GMG_CAP` for analysis.
+
+### Precision by phylum at the shipped cutoffs (#224)
+
+The shipped default (`Thresholds::default()`, the `known` threshold set) on the same per-query benchmark, with the pools it is calibrated for (`GMG_POOLS=known`: species from leave-one-out, genus from leave-one-out, higher ranks from leave-species-out). Precision of the calls made, per query; "other phyla" pools every phylum except Ascomycota, and only phyla with at least 50 queries are listed separately (`scripts/release_checks/precision_by_phylum.py`, `reports/validation/precision_by_phylum/shipped_known_pools.md`).
+
+| rank | shipped min ANI / min consistency | all queries | Ascomycota | other phyla |
+|---|---|---|---|---|
+| phylum | 0.7109 / 0.5 | 0.928 | 0.941 | 0.869 |
+| class | 0.7109 / 0.5 | 0.924 | 0.931 | 0.889 |
+| order | 0.7109 / 0.6 | 0.940 | 0.948 | 0.900 |
+| family | 0.7715 / 0.9 | 0.945 | 0.948 | 0.931 |
+| genus | 0.9000 / 0.9 | 0.989 | 0.992 | 0.969 |
+| species | 0.9938 / 0.9 | 0.982 | 0.984 | 0.972 |
+
+The same cutoffs with the `novel` pools (a query whose genus may be absent from the reference) are much less precise: phylum 0.712 overall (0.753 Ascomycota, 0.525 other phyla), family 0.626, genus 0.969 (`reports/validation/precision_by_phylum/shipped_novel_pools.md`). Queries that may belong to an absent genus should use the `novel` threshold set, not the default. Precision for each rank at the fitted cutoffs, with the same split, is in `reports/validation/precision_by_phylum/fitted_novel_pools.md`.
 
 ## Where it is weaker
 
