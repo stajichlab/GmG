@@ -1,0 +1,6 @@
+phylum	ani	absent_species	relative_species	absent_genome	relative_genome	n_genomes_absent	n_genomes_relative
+Ascomycota	99.00	Candida africana	Candida albicans	GCA_019359905.1_Cafric_001	GCA_049307185.1_ASM4930718v1	1	134
+Basidiomycota	98.78	Auricularia auricula-judae	Auricularia heimuer	GCA_002092955.1_ASM209295v1	GCA_059793895.1_ASM5979389v1	1	9
+Microsporidia	98.36	Hamiltosporidium magnivora	Hamiltosporidium tvaerminnensis	GCA_004325035.1_ASM432503v1	GCA_004325075.1_ILG3_v1	2	3
+Mortierellomycota	98.97	Haplosporangium bisporale	Podila humilis	GCA_015500155.1_UCR_MorNRRLA12553_1.0	GCA_025677895.1_Morhum1	1	2
+Mucoromycota	98.96	Rhizopus delemar	Rhizopus arrhizus	GCA_011763915.1_ASM1176391v1	GCA_011763875.1_ASM1176387v1	20	56
