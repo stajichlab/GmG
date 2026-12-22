@@ -4,8 +4,13 @@ Code releases are tags `vX.Y.Z`; reference indexes are separate releases (`index
 
 ## A code release
 
-1. A PR "Prepare vX.Y.Z": the version in `Cargo.toml`, `crates/gmg-py/Cargo.toml` and `crates/gmg-py/pyproject.toml`; the lockfiles (`cargo build`, and `cargo metadata --manifest-path crates/gmg-py/Cargo.toml`); `CHANGELOG.md`
-   (a section `## vX.Y.Z (date)`, replacing `## Unreleased`). The three versions must be equal: `pypi.yml` refuses a tag that differs from `pyproject.toml`.
+1. A PR "Prepare vX.Y.Z". Every file that carries the version, to change together:
+   * `Cargo.toml` (the workspace version), `crates/gmg-py/Cargo.toml` and `crates/gmg-py/pyproject.toml`. The three must be equal: `pypi.yml` refuses a tag that differs from `pyproject.toml`;
+   * the lockfiles (`cargo build`, and `cargo metadata --manifest-path crates/gmg-py/Cargo.toml`);
+   * `CITATION.cff` (`version`; add `date-released` when the tag is made);
+   * the install snippet in `README.md` (`V=vX.Y.Z`);
+   * `CHANGELOG.md`: a section `## vX.Y.Z (date)`, replacing `## Unreleased`, with the date of the tag, not of the PR.
+   `scripts/release_checks/` and `docs/limitations.md` name the binary and index behind each published number: if the release changes calls, re-measure (see the regression run in #228) and say so in the changelog.
 2. Wait for every check on the PR, then merge it. Then wait for the **Golden panel** run that the merge starts on `main` to pass.
    The GitHub release and the PyPI upload are gated on it (#230): their `golden-gate` job fails unless `golden.yml` already passed on the exact commit the tag points at.
    A tag on a commit without such a run (a release branch, or a `main` commit that touched none of golden's paths): run it first,

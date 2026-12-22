@@ -26,6 +26,10 @@ Indexes are data, released separately from code (`v*` tags are code): one GitHub
 
 Building a release: `scripts/hpcc/15_release_index.sbatch` (HPCC) writes the two indexes, `SHA256SUMS` and `MANIFEST.txt`; `gh release create index-YYYY.MM <files> --latest=false` publishes them.
 
+## Licence and attribution
+
+The index files are CC0 (see [LICENSE-DATA.md](../LICENSE-DATA.md)). They hold sketches and labels, not sequence, but each genome is recorded by its assembly accession (and version) in the index and in the manifest's `meta_name` table. The sequences and metadata keep the terms of their sources (NCBI and the submitters): cite the accessions you use, and the release tag for the index. Genomes that are not public yet are not in a release: a release lists only the genomes its build used (`skipped` in the manifest counts metadata rows without a usable sketch).
+
 ## Current reference
 
 The current reference is **[index-2026.10.5](https://github.com/stajichlab/GmG/releases/tag/index-2026.10.5)**: full index 23,677 genomes (23,669 fungi - 72 ambiguous-label genomes + 80 non-fungal decoys), representatives index 7,479 genomes.

@@ -16,10 +16,8 @@ Code is MIT ([LICENSE](LICENSE)). Index releases and the threshold and label tab
 Given a fungal genome (or reads), guess where it belongs: phylum, class, order, family, genus, species, plus an
 ANI-cluster, each with a status (`ok`, `low_confidence` or `no_match`) and the hits behind it. Built for MATPredict routing, meant as a general tool.
 
-Status: working CLI and core (`gmg`), a WASM build, and a 23,669-genome BFD reference built on the HPCC.
-Results: [reports/overnight_2026-10-27.md](reports/overnight_2026-10-27.md). History: [LOG.md](LOG.md). Design: [plan.md](plan.md) (current); the original plan: [docs/history/plan.md](docs/history/plan.md).
-Status: working CLI and core (`gmg`), a WASM build, and the 2026.10.5 BFD reference (23,677 genomes, scaled 10000) built on the HPCC.
-Results: [docs/limitations.md](docs/limitations.md) and [reports/validation/](reports/validation/). History: [LOG.md](LOG.md). Design: [plan.md](plan.md), the original design, not the current one.
+Status: working CLI and core (`gmg`), Python bindings, a WASM build, and the 2026.10.5 BFD reference (23,677 genomes, scaled 10000) built on the HPCC. The next code release is v0.4.0 ([CHANGELOG.md](CHANGELOG.md)).
+Documentation: [docs/README.md](docs/README.md) lists every document by kind. Results: [docs/limitations.md](docs/limitations.md) and [reports/validation/](reports/validation/). History: [LOG.md](LOG.md). Design: [plan.md](plan.md) (current design); the original plan is in [docs/history/](docs/history/).
 
 ## Install
 
@@ -37,7 +35,7 @@ python -c "import gmg; print(gmg.__version__)"
 **Command-line binary** (Linux x86_64 and macOS Apple Silicon), from the [latest release](https://github.com/stajichlab/GmG/releases/latest):
 
 ```
-V=v0.3.2; P=osx-arm64                  # or P=linux-64
+V=v0.4.0; P=osx-arm64                  # or P=linux-64
 curl -fsSLO https://github.com/stajichlab/GmG/releases/download/$V/gmg-$V-$P.tar.gz
 curl -fsSLO https://github.com/stajichlab/GmG/releases/download/$V/gmg-$V-$P.tar.gz.sha256
 shasum -a 256 -c gmg-$V-$P.tar.gz.sha256     # on Linux: sha256sum -c
@@ -110,8 +108,16 @@ pixi run -e bio ...  # adds sourmash 4.9.4, mash 2.3, skani 0.3.2, ncbi-datasets
 | `crates/popsketch` | `popsketch run`: audit a set of read files and show coarse population structure ([docs/popsketch.md](docs/popsketch.md)) |
 | `crates/gmg-report` | report engine: standalone HTML report with inline SVG charts (no I/O; also runs in WASM) |
 | `crates/gmg-wasm` | JavaScript API (`Index`: load, sketch, guess; `render_report`) |
-| `scripts/` | analysis and audit (Python), `scripts/hpcc/` SLURM jobs |
+| `crates/gmg-py`, `crates/popsketch-wasm` | Python bindings (`import gmg`); the popsketch JavaScript API |
+| `crates/gmg-pdf` | PDF output of the report |
+| `scripts/` | analysis, release checks and tutorial runner (Python); `scripts/hpcc/` SLURM jobs |
+| `analysis/`, `bench/` | analysis notebooks and benchmark runs, one folder per experiment |
+| `tests/`, `fuzz/`, `examples/` | Python tests, fuzz targets, six example genomes ([examples/README.md](examples/README.md)) |
 | `reports/`, `data/` | results, calibrated thresholds, cluster tables, label audit |
+
+## How to cite and licences
+
+Cite the software with [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button reads it), and for an index cite the release tag it came from (for example `index-2026.10.5`). Code is MIT; index releases and the threshold and label tables are CC0 ([LICENSE-DATA.md](LICENSE-DATA.md)), which also lists the third-party tables and their terms. The species-complex table comes from the FusariumID database (<https://www.fusarium.org/page/Homepage>); its licence has not been checked, so use it under the terms of that site.
 
 ## Using GmG from MATPredict
 

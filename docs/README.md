@@ -12,7 +12,7 @@ Start with the top-level [README](../README.md) and [plan.md](../plan.md) (the c
 
 | Document | Kind | Notes |
 |---|---|---|
-| [tutorial.md](tutorial.md) | guide | From a folder of genomes or reads to a report, with `gmg` |
+| [tutorial.md](tutorial.md) | guide | The one tutorial: reference, genomes, reads, popsketch, trust and validation. Its runnable steps are checked by CI |
 | [popsketch-tutorial.md](popsketch-tutorial.md) | guide | `popsketch` from reads to a population report |
 | [popsketch.md](popsketch.md) | reference | Every `popsketch` stage, output and flag |
 | [index-distribution.md](index-distribution.md) | reference | Which index to download and how it is pinned |
