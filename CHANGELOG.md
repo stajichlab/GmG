@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.4.0 (2026-11-22)
+## v0.4.0 (2026-12-22)
 
 Everything listed under "Details of v0.4.0" below ships in this version, as does the following since v0.3.2: `popsketch` (audit, population structure and the browser page), `popsketch check` (sampling check, exit 0/75/65/2), `run --from-sketches`, `--collapse`/`--collapse-within`, PERMANOVA/PERMDISP label tests, `popsketch species-match` (reads against the filed species), `depth_without_peak` (a deep run with no coverage peak gets no size), the marker mode for *Fusarium* and the species complexes (schema 10). The release, PyPI, golden and Python workflows run on `ubuntu-24.04` (`ubuntu-latest` moved to 26.04, where `gmg-cli` fails to link).
 
