@@ -73,6 +73,10 @@ awk -F'\t' -v OFS='\t' '{for(i=1;i<=NF;i++) if($i=="") $i="-"; print}' results/r
 
 `results/report.html` is the report (open it in a browser); `results.tsv` has one row per input with the calls from phylum to species, confidence, QC flags and status; `run.json` records how the
 run was made. Columns are documented in [docs/results-schema.md](docs/results-schema.md). Other commands: `gmg sketch / build / guess / info / convert / cluster / bench / completions / man`.
+## Species complexes (*Fusarium*, optional)
+
+For *Fusarium* genomes GmG can name the species complex of the species vote, such as the *F. oxysporum* species complex (FOSC). The table comes from the FusariumID database, which is **not shipped**: download the sequence zip from <https://www.fusarium.org/page/ID>, then `scripts/fetch_species_complexes.sh sequencesindatabase<DATE>.zip complexes.tsv` and pass `--species-complexes complexes.tsv` to `gmg run` or `gmg guess`. With the flag, FOSC genomes get the complex in place of a species name (`withheld` code `species_complex`); without it no complex is reported. Details: [docs/results-schema.md](docs/results-schema.md).
+
 In the browser: [docs/web.md](docs/web.md). Example genomes to try: [examples/](examples/README.md). From Python: [crates/gmg-py](crates/gmg-py/README.md). Step by step: [docs/tutorial.md](docs/tutorial.md); what the results do and do not mean: [docs/limitations.md](docs/limitations.md); every command has examples in `gmg <command> --help`.
 
 ## A set of read files: `popsketch`
