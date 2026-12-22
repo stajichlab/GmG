@@ -42,6 +42,8 @@ One genome without a folder: `gmg guess --index INDEX genome.fa.gz --format tabl
 give the same information for scripts. The `withheld` column of `results.tsv` says the same for every input: the rank that
 was not called and the number that stopped it.
 
+**Species complexes (optional, *Fusarium*).** The *F. oxysporum* species complex (FOSC) and other complexes come from the FusariumID database, which GmG does not ship. Download the sequence zip from https://www.fusarium.org/page/ID, build the table with `scripts/fetch_species_complexes.sh sequencesindatabase<DATE>.zip complexes.tsv`, and add `--species-complexes complexes.tsv` to `gmg run` or `gmg guess`. With the flag, a FOSC genome gets the complex in place of a species name (`withheld` code `species_complex`); without it, no complex is reported and the species name stands.
+
 ## 2. Reads (DNA or RNA)
 
 ```

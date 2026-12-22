@@ -319,6 +319,13 @@ fn marker_mode_names_the_species_of_one_marker_and_collapses_fosc() {
         let seq = rng.mutate(&base[si][0], 1);
         fs::write(q.join(format!("{name}.fa")), fasta(name, &seq)).unwrap();
     }
+    // the complex table is not shipped: the test writes a small one (the FusariumID format of scripts/make_species_complexes.py)
+    let cx = d.join("complexes.tsv");
+    fs::write(
+        &cx,
+        "species\tcomplex\tcollapse\nFusarium oxysporum\tFusarium oxysporum species complex (FOSC)\t1\n",
+    )
+    .unwrap();
     let out = d.join("out");
     ok(&[
         "run",
@@ -327,6 +334,8 @@ fn marker_mode_names_the_species_of_one_marker_and_collapses_fosc() {
         ix.to_str().unwrap(),
         "--thresholds",
         "markers",
+        "--species-complexes",
+        cx.to_str().unwrap(),
         "-o",
         out.to_str().unwrap(),
         "--no-report",
@@ -340,6 +349,26 @@ fn marker_mode_names_the_species_of_one_marker_and_collapses_fosc() {
     assert_eq!(oxy[col(&h, "call_species")], "");
     assert!(oxy[col(&h, "species_complex")].contains("FOSC"));
     assert!(oxy[col(&h, "withheld")].contains("species_complex"));
+    // without the table no complex is reported and the species name stands
+    let out_plain = d.join("out_plain");
+    ok(&[
+        "run",
+        q.to_str().unwrap(),
+        "--index",
+        ix.to_str().unwrap(),
+        "--thresholds",
+        "markers",
+        "-o",
+        out_plain.to_str().unwrap(),
+        "--no-report",
+    ]);
+    let (hp, rows_plain) = read_tsv(&out_plain.join("results.tsv"));
+    let oxy_plain = rows_plain
+        .iter()
+        .find(|r| r[col(&hp, "query_id")] == "oxy")
+        .unwrap();
+    assert!(oxy_plain[col(&hp, "species_complex")].is_empty());
+    assert!(!oxy_plain[col(&hp, "withheld")].contains("species_complex"));
     let run: serde_json::Value =
         serde_json::from_str(&fs::read_to_string(out.join("run.json")).unwrap()).unwrap();
     assert!(

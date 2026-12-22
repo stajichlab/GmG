@@ -29,12 +29,12 @@ done
 ls -la "$W"/markers_*.gmgi
 rm -rf "$W/run_holdout"
 /usr/bin/time -v $GMG --threads $T -q run "$W/holdout/queries" --index "$W/markers_holdout.gmgi" --thresholds "$W/permissive.json" \
-  -o "$W/run_holdout" --no-report 2> "$W/run_holdout.time" || { tail -20 "$W/run_holdout.time"; exit 1; }
+  --species-complexes "${SPECIES_COMPLEXES:?set to the table from scripts/fetch_species_complexes.sh}" -o "$W/run_holdout" --no-report 2> "$W/run_holdout.time" || { tail -20 "$W/run_holdout.time"; exit 1; }
 grep -E "Elapsed|Maximum resident" "$W/run_holdout.time"
-python3 -I "$S" score "$W/run_holdout/results.tsv" "$W/holdout/queries_truth.tsv" "$REPO/crates/gmg-core/data/species_complexes.tsv" \
+python3 -I "$S" score "$W/run_holdout/results.tsv" "$W/holdout/queries_truth.tsv" "${SPECIES_COMPLEXES:?set to the table from scripts/fetch_species_complexes.sh}" \
   "$W/calibration.tsv" --meta "$W/holdout/meta.tsv"
 # the shipped threshold set (`--thresholds markers`): the held-out numbers as a user gets them
 rm -rf "$W/run_holdout_markers"
-$GMG --threads $T -q run "$W/holdout/queries" --index "$W/markers_holdout.gmgi" --thresholds markers -o "$W/run_holdout_markers" --no-report
-python3 -I "$S" score "$W/run_holdout_markers/results.tsv" "$W/holdout/queries_truth.tsv" "$REPO/crates/gmg-core/data/species_complexes.tsv" \
+$GMG --threads $T -q run "$W/holdout/queries" --index "$W/markers_holdout.gmgi" --thresholds markers --species-complexes "${SPECIES_COMPLEXES:?set to the table from scripts/fetch_species_complexes.sh}" -o "$W/run_holdout_markers" --no-report
+python3 -I "$S" score "$W/run_holdout_markers/results.tsv" "$W/holdout/queries_truth.tsv" "${SPECIES_COMPLEXES:?set to the table from scripts/fetch_species_complexes.sh}" \
   "$W/shipped.tsv" --meta "$W/holdout/meta.tsv"

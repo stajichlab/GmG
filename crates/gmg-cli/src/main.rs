@@ -122,6 +122,9 @@ enum Cmd {
         /// `known` (default), `permissive`, `novel`, `markers`, or a JSON file (min_shared[6], min_ani[6], min_consistency[6], margin, top_n, tentative_genus_min_ani)
         #[arg(long)]
         thresholds: Option<String>,
+        /// species-complex table from scripts/fetch_species_complexes.sh (FusariumID-derived, not shipped); without it no complex is reported
+        #[arg(long)]
+        species_complexes: Option<PathBuf>,
         /// json (default: one JSON object per query), tsv (header + one row per query) or table (one readable line per query)
         #[arg(long, default_value = "json", value_parser = ["json", "tsv", "table"])]
         format: String,
@@ -143,6 +146,9 @@ enum Cmd {
         /// `known` (default), `permissive` (older, lower genus cutoff), `novel` (queries that may belong to a genus absent from the reference), `markers` (marker sequences against a marker index, docs/marker-mode.md), or a JSON file
         #[arg(long)]
         thresholds: Option<String>,
+        /// species-complex table from scripts/fetch_species_complexes.sh (FusariumID-derived, not shipped); without it no complex is reported
+        #[arg(long)]
+        species_complexes: Option<PathBuf>,
         /// auto (by extension), assembly or reads
         #[arg(long, default_value = "auto", value_parser = ["auto", "assembly", "reads"])]
         kind: String,
@@ -519,6 +525,16 @@ fn read_meta(path: &Path) -> Result<Vec<GenomeMeta>> {
 
 /// `known` (default; the balanced set), `permissive` (the earlier, lower genus cutoff), `novel` (stricter: queries that may belong
 /// to a genus absent from the reference), `markers` (marker sequences against a FusariumID marker index, docs/marker-mode.md) or a JSON file.
+/// Load a species-complex table into the thresholds. Returns the number of species read, or None without a table.
+pub(crate) fn attach_complexes(th: &mut Thresholds, path: Option<&Path>) -> Result<Option<usize>> {
+    let Some(p) = path else { return Ok(None) };
+    let table = gmg_core::complexes::load(p)
+        .with_context(|| format!("reading species complexes {}", p.display()))?;
+    let n = table.len();
+    th.species_complexes = Some(std::sync::Arc::new(table));
+    Ok(Some(n))
+}
+
 pub(crate) fn load_thresholds(spec: Option<&str>) -> Result<(Thresholds, String)> {
     let name = spec.unwrap_or("known");
     if let Some(th) = Thresholds::builtin(name) {
@@ -680,11 +696,13 @@ fn main() -> Result<()> {
             max_reads,
             top,
             thresholds,
+            species_complexes,
             format,
             queries,
         } => {
             let ix = load_index(&index)?;
-            let (th, _) = load_thresholds(thresholds.as_deref())?;
+            let (mut th, _) = load_thresholds(thresholds.as_deref())?;
+            attach_complexes(&mut th, species_complexes.as_deref())?;
             if format == "tsv" {
                 let mut h = vec!["query".to_string(), "status".into(), "best_rank".into()];
                 h.extend(RANKS.iter().map(|r| format!("call_{r}")));
@@ -899,6 +917,7 @@ fn main() -> Result<()> {
             index,
             out,
             thresholds,
+            species_complexes,
             kind,
             min_abund,
             max_reads,
@@ -928,6 +947,7 @@ fn main() -> Result<()> {
                 index,
                 out,
                 thresholds,
+                species_complexes,
                 kind,
                 min_abund,
                 max_reads,
