@@ -81,7 +81,8 @@ cmd_batch() {
   [ -s "$list" ] || die "no batch $B"
   # download once into a temporary folder ($SCRATCH inside a job); both binaries read the same genomes
   local tmp; tmp="$(mktemp -d "${SCRATCH:-${TMPDIR:-/tmp}}/postfreeze_b$B.XXXXXX")"
-  trap 'rm -rf "$tmp"' EXIT
+  # expanded now: a local variable is gone when the EXIT trap runs, and set -u would then fail
+  trap "rm -rf '$tmp'" EXIT
   local ok=0
   for try in 1 2 3 4; do
     if datasets download genome accession --inputfile "$list" --include genome --filename "$tmp/d.zip" --no-progressbar 2> "$tmp/dl.err"; then ok=1; break; fi
