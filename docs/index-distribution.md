@@ -19,7 +19,7 @@ Indexes built before manifests existed print `manifest (none ...)`; rebuild (`gm
 Indexes are data, released separately from code (`v*` tags are code): one GitHub release per index version, tag `index-YYYY.MM` (a later build of the same monthly freeze adds `.N`, e.g. `index-2026.10.5` is the fifth build of the 2026.10 freeze), not marked as the latest release. First release: [index-2026.10](https://github.com/stajichlab/GmG/releases/tag/index-2026.10). Assets:
 
 * `bfd-YYYY.MM-s10000.gmgi`: full reference, ~200 MB (23.7k genomes, ANI clusters at 0.95 in the `cluster` column);
-* `bfd-reps-YYYY.MM-s20000.gmgi`: representatives only (best genome per species), for browsers and laptops, ~60 MB; fewer species calls (see the release notes);
+* `bfd-reps-YYYY.MM-s20000.gmgi`: representatives only (best genome per species), for browsers and laptops, ~60 MB; fewer species calls (see the release notes) checked against the full index with the same references: no drop of more than 1 point in precision at phylum to genus (`reports/validation/post_freeze_checks_2026-12/`);
 * `SHA256SUMS` and `MANIFEST.json` (the `gmg info` output of each file).
 
 `scripts/make_index_release.sh INDEX...` writes `SHA256SUMS` and `MANIFEST.txt` next to the files. Release assets are limited to 2 GB each, which these indexes are far below.
