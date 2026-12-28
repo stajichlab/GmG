@@ -183,8 +183,9 @@ def exclusion_md(stats, n_queries):
     for r in RANKS:
         for (direction, grp), n in sorted(stats[r]["attr"].items()):
             lines.append(f"| {r} | {direction} | {grp} | {n} |")
-    lines += ["", "Groups: `43` = chosen from the reference alone (reports/label_audit/exclude_ids.txt); "
-              "`29` = chosen with evaluation data; `not excluded` = the top hit was not one of the 72."]
+    lines += ["", "Groups: `43` = the label audit (reports/label_audit/exclude_ids.txt); `29` = 14 found by the truth-set "
+              "leave-one-out run (#39) and 15 tier A/B genomes of the label hand-off report (reports/label_audit/upstream_report.md); "
+              "`not excluded` = the top hit was not one of the 72."]
     return "\n".join(lines) + "\n"
 
 

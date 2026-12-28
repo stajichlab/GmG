@@ -24,4 +24,4 @@ Queries: 1257 post-freeze genomes, clean rebuild of the before and after indexes
 | genus | none->right | not excluded | 3 |
 | species | none->right | not excluded | 1 |
 
-Groups: `43` = chosen from the reference alone (reports/label_audit/exclude_ids.txt); `29` = chosen with evaluation data; `not excluded` = the top hit was not one of the 72.
+Groups: `43` = the label audit (reports/label_audit/exclude_ids.txt); `29` = 14 found by the truth-set leave-one-out run (#39) and 15 tier A/B genomes of the label hand-off report (reports/label_audit/upstream_report.md); `not excluded` = the top hit was not one of the 72.
