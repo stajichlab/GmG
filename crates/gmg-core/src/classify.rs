@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 
 /// Bump when a column of results.tsv / hits.tsv or a key of results.jsonl / run.json changes meaning.
-pub const SCHEMA_VERSION: u32 = 10; // 10: species_complex (record guess.species_complex and TSV column; FOSC species calls withheld as species_complex). 9: routing_hint in the record (results.jsonl, Python, wasm; the TSV columns are unchanged). 8: explained_fraction, second_taxon, second_explained_fraction columns, mixture_suspected flag. 7: coverage_est column (reads). 6: taxid_<rank> columns, top_hit_label. 5: withheld column. 4: expected, expected_match columns (sample sheet). 2: tentative_genus column; balanced default thresholds. 3: error_code column, plain error messages
+pub const SCHEMA_VERSION: u32 = 11; // 11: species-complex table from PopSeq; guess.species_complex gains code, resolved, margin, other_species; qc.complex_mixture and flag complex_mixture_suspected; complex floor 0.97 (#294). 10: species_complex (record guess.species_complex and TSV column; FOSC species calls withheld as species_complex). 9: routing_hint in the record (results.jsonl, Python, wasm; the TSV columns are unchanged). 8: explained_fraction, second_taxon, second_explained_fraction columns, mixture_suspected flag. 7: coverage_est column (reads). 6: taxid_<rank> columns, top_hit_label. 5: withheld column. 4: expected, expected_match columns (sample sheet). 2: tentative_genus column; balanced default thresholds. 3: error_code column, plain error messages
 
 /// Species ANI cutoff for read sets (#32): repeated sequencing errors lower the containment ANI of a read set, so the
 /// assembly cutoff (0.9938) leaves 8-15% of correct species unnamed. With *C. immitis* left out of the reference its reads
@@ -74,12 +74,18 @@ pub const MIXTURE_MIN_FRACTION_OF_REST: f64 = 0.3;
 
 /// Species-complex mixture check (#294): when a complex is reported, the other complex that explains most of the query
 /// hashes no genome of the called complex has is a second complex when it explains at least this fraction of ALL query
-/// hashes, at least `COMPLEX_MIXTURE_MIN_HASHES` hashes, and at least `COMPLEX_MIXTURE_MIN_CONCENTRATION` of them sit in
-/// one of its genomes. The genus detector cannot see this: both complexes are in one genus. Chosen from data:
+/// hashes, at least `COMPLEX_MIXTURE_MIN_HASHES` hashes, at least `COMPLEX_MIXTURE_MIN_CONCENTRATION` of them sit in
+/// one of its genomes, and it holds at least `COMPLEX_MIXTURE_MIN_FRACTION_OF_REST` of the hashes the called complex does
+/// not explain. The last rule matters here: a complex with few reference genomes leaves much of a clean genome
+/// unexplained, and a sister complex with one genome then has a small share of that rest at high concentration.
+/// 0.5, not the genus detector's 0.3: with each genome's species hidden, six F. proliferatum genomes reached 0.35-0.38
+/// (2% FOSC hashes), while every detected in-silico mixture had 0.58 or more.
+/// The genus detector cannot see this mixture: both complexes are in one genus. Chosen from data:
 /// reports/validation/complex_mixture.md.
 pub const COMPLEX_MIXTURE_MIN_FRACTION: f64 = 0.01;
 pub const COMPLEX_MIXTURE_MIN_HASHES: u32 = 20;
 pub const COMPLEX_MIXTURE_MIN_CONCENTRATION: f64 = 0.5;
+pub const COMPLEX_MIXTURE_MIN_FRACTION_OF_REST: f64 = 0.5;
 
 /// `min_abund` value that asks for the abundance cutoff chosen from the histogram of a read set (`--min-abund auto`).
 pub const MIN_ABUND_AUTO: u32 = u32::MAX;
@@ -479,6 +485,7 @@ pub fn complex_mixture_scan(
         s.fraction >= COMPLEX_MIXTURE_MIN_FRACTION
             && s.hashes >= COMPLEX_MIXTURE_MIN_HASHES
             && s.concentration >= COMPLEX_MIXTURE_MIN_CONCENTRATION
+            && s.fraction_of_rest >= COMPLEX_MIXTURE_MIN_FRACTION_OF_REST
     });
     Some(ComplexMixture {
         primary: called.code.clone(),
@@ -1168,6 +1175,10 @@ mod complex_mixture_tests {
         // 5 FSSC hashes: below COMPLEX_MIXTURE_MIN_HASHES, reported but not flagged
         let c = scan((0..1000).chain(5000..5005).collect());
         assert!(!c.suspected && c.second.is_some());
+        // 100 FSSC hashes, but most of what FOSC does not explain is unknown (400 hashes in no reference genome): the
+        // second complex is 100 / 500 = 0.2 of the rest, below COMPLEX_MIXTURE_MIN_FRACTION_OF_REST (0.5)
+        let c = scan((0..1000).chain(5000..5100).chain(30000..30400).collect());
+        assert!(!c.suspected && c.second.as_ref().unwrap().fraction_of_rest < 0.3, "{:?}", c.to_json());
         // hashes of a genome with a provisional name belong to no complex
         let c = scan((0..1000).chain(8000..8100).collect());
         assert!(!c.suspected && c.second.is_none());

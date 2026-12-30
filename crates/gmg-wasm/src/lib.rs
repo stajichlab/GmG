@@ -57,8 +57,9 @@ impl Index {
         Ok(())
     }
 
-    /// Load a species-complex table from its text (`species<TAB>complex<TAB>collapse`, written by
-    /// `scripts/fetch_species_complexes.sh` from a FusariumID download; not shipped). Returns the number of species.
+    /// Load a species-complex table from its text (PopSeq `catalog/labels/species_complexes.csv`, downloaded by
+    /// `scripts/fetch_species_complexes.sh`; the older `species<TAB>complex<TAB>collapse` TSV is also read). Returns the
+    /// number of species.
     /// Without a table no complex is reported. Kept across `use_thresholds` and `set_thresholds`.
     pub fn load_species_complexes(&mut self, text: &str) -> usize {
         let table = gmg_core::complexes::parse(text);

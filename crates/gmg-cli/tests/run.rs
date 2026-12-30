@@ -319,11 +319,12 @@ fn marker_mode_names_the_species_of_one_marker_and_collapses_fosc() {
         let seq = rng.mutate(&base[si][0], 1);
         fs::write(q.join(format!("{name}.fa")), fasta(name, &seq)).unwrap();
     }
-    // the complex table is not shipped: the test writes a small one (the FusariumID format of scripts/make_species_complexes.py)
-    let cx = d.join("complexes.tsv");
+    // the complex table is not embedded: the test writes a small one in the format of PopSeq's species_complexes.csv
+    let cx = d.join("complexes.csv");
     fs::write(
         &cx,
-        "species\tcomplex\tcollapse\nFusarium oxysporum\tFusarium oxysporum species complex (FOSC)\t1\n",
+        "species,complex,complex_code,parent_code,collapse,name_source,source_id\n\
+         Fusarium oxysporum,Fusarium oxysporum species complex (FOSC),FOSC,,1,fusariumid,x\n",
     )
     .unwrap();
     let out = d.join("out");
@@ -1808,7 +1809,7 @@ fn a_second_genus_in_the_input_is_flagged_without_changing_the_call() {
     let recs = run_records(d, &ix, "plain", &inputs, &[]);
     let by = |id: &str| recs.iter().find(|r| r["id"] == id).unwrap();
     for r in &recs {
-        assert_eq!(r["schema_version"], 10);
+        assert_eq!(r["schema_version"], 11);
         // the routing hint agrees with the calls
         assert_eq!(
             r["routing_hint"]["phylum"], r["guess"]["calls"]["phylum"]["taxon"],
@@ -1863,7 +1864,7 @@ fn a_second_genus_in_the_input_is_flagged_without_changing_the_call() {
     assert_eq!(pure[col(&h, "second_explained_fraction")], "");
     let pe: f64 = pure[col(&h, "explained_fraction")].parse().unwrap();
     assert!(pe > 0.99);
-    assert_eq!(pure[col(&h, "schema_version")], "10");
+    assert_eq!(pure[col(&h, "schema_version")], "11");
 }
 
 #[test]

@@ -137,6 +137,18 @@ def cmd_mixes(a):
     print(f"{len(sheet)} mixtures in {outdir}", file=sys.stderr)
 
 
+# the rule of crates/gmg-core/src/classify.rs (COMPLEX_MIXTURE_MIN_*), recomputed from qc.complex_mixture so that a run
+# made before a change of the rule can be scored with the current one
+RULE = {"fraction": 0.01, "hashes": 20, "concentration": 0.5, "fraction_of_rest": 0.5}
+
+
+def flagged(rec) -> bool:
+    s = ((rec.get("qc") or {}).get("complex_mixture") or {}).get("second")
+    return bool(s) and (s["explained_fraction"] >= RULE["fraction"] and s["hashes"] >= RULE["hashes"]
+                        and s["concentration"] >= RULE["concentration"]
+                        and s["fraction_of_rest"] >= RULE["fraction_of_rest"])
+
+
 def records(path):
     with open(path) as fh:
         return {r["id"]: r for r in map(json.loads, fh)}
@@ -153,7 +165,6 @@ def cmd_score(a):
     print(f"## {a.results}\n")
     # complex calls against trusted labels
     rows = collections.defaultdict(collections.Counter)
-    seconds = []
     for gid, s in sheet.items():
         r = recs.get(gid)
         if r is None or s["label_ok"] != "1":
@@ -169,12 +180,8 @@ def cmd_score(a):
         else:
             out = f"wrong ({c['code']})"
         rows[lab][out] += 1
-        if "complex_mixture_suspected" in r.get("qc_flags", []):
+        if flagged(r):
             rows[lab]["mixture flagged"] += 1
-        m = (r.get("qc") or {}).get("complex_mixture")
-        if m and m.get("second"):
-            seconds.append((m["second"]["explained_fraction"], m["second"]["concentration"], m["second"]["hashes"], gid,
-                            lab, m["second"]["code"]))
     keys = ["right", "unresolved", "no complex", "mixture flagged"]
     wrong = sorted({k for v in rows.values() for k in v if k.startswith("wrong")})
     print("| label complex | genomes | " + " | ".join(keys + wrong) + " |")
@@ -183,10 +190,12 @@ def cmd_score(a):
         v = rows[lab]
         n = sum(v[x] for x in ["right", "unresolved", "no complex"] + wrong)
         print(f"| {lab} | {n} | " + " | ".join(str(v[k]) for k in keys + wrong) + " |")
-    print("\nClean genomes, second complex (largest share first): share of all hashes, concentration, hashes, genome, "
-          "label, second")
-    for t in sorted(seconds, reverse=True)[:15]:
-        print(f"- {t[0]:.4f} {t[1]:.3f} {t[2]} {t[3]} {t[4]} {t[5]}")
+    print(f"\nFlag rule: {RULE}. Clean genomes flagged:")
+    for gid in sorted(g for g in sheet if g in recs and sheet[g]["label_ok"] == "1" and flagged(recs[g])):
+        s = recs[gid]["qc"]["complex_mixture"]["second"]
+        print(f"- {gid} (label {sheet[gid]['label_complex']}, NCBI {sheet[gid]['ncbi_species']}): {s['code']} "
+              f"({s['species']}) {s['explained_fraction']:.4f} of all hashes, {s['fraction_of_rest']:.2f} of the rest, "
+              f"concentration {s['concentration']:.2f}")
     if not a.mixes:
         return
     mix = read_tsv(a.mixes)
@@ -197,7 +206,7 @@ def cmd_score(a):
             continue
         k = (s["base_complex"], s["cont_complex"], s["fraction"])
         det[k][2] += 1
-        det[k][0] += "complex_mixture_suspected" in r.get("qc_flags", [])
+        det[k][0] += flagged(r)
         c = cx(r)
         det[k][1] += bool(c and c.get("resolved") and c["code"] == s["base_complex"])
     print("\n| base | contaminant | share of bases | flagged | base complex still called | mixtures |\n|---|---|---|---|---|---|")

@@ -55,7 +55,7 @@ network. To use the full index, set `IDX` to `bfd-2026.10.5-s10000.gmgi` and dow
 `scripts/fetch_examples.sh` downloads six small public assemblies from NCBI: five fungi and one bacterium (a negative
 control), about 17 MB in total. To use your own genomes, put them in a folder: `gmg run` searches it recursively and reads
 `.fa .fna .fasta .fas .ffn .fsa .seq .dna`, optionally gzipped, zstd, bzip2 or xz.
-**Species complexes (optional, *Fusarium*).** The *F. oxysporum* species complex (FOSC) and other complexes come from the FusariumID database, which GmG does not ship. Download the sequence zip from https://www.fusarium.org/page/ID, build the table with `scripts/fetch_species_complexes.sh sequencesindatabase<DATE>.zip complexes.tsv`, and add `--species-complexes complexes.tsv` to `gmg run` or `gmg guess`. With the flag, a FOSC genome gets the complex in place of a species name (`withheld` code `species_complex`); without it, no complex is reported and the species name stands.
+**Species complexes (optional, *Fusarium*).** The *F. oxysporum* species complex (FOSC) and other complexes come from a table kept in PopSeq (`catalog/labels/species_complexes.csv` in https://github.com/stajichlab/PopSeq; FusariumID is its authority, and the *F. graminearum* species complex comes from a published list). Download it with `scripts/fetch_species_complexes.sh complexes.csv` (add `--ref <commit>` to pin a version) and add `--species-complexes complexes.csv` to `gmg run` or `gmg guess`. With the flag, a FOSC genome gets the complex in place of a species name (`withheld` code `species_complex`), and an input that holds a second complex of the same genus is flagged `complex_mixture_suspected`; without it, no complex is reported and the species name stands.
 
 ## 2. Reads (DNA or RNA)
 
@@ -101,7 +101,7 @@ gmg guess --index "$IDX" genomes/GCA_056321735.1.fna.gz --format table
 `--format table` prints one line, for example `genome.fa.gz  Agaricus  (genus, ANI 0.9846; species withheld: ANI 0.9846 <
 0.9938)`. `--format tsv` and `--format json` give the same information for scripts.
 
-**Species complexes (optional, *Fusarium*).** The *F. oxysporum* species complex (FOSC) and other complexes come from the FusariumID database, which GmG does not ship. Download the sequence zip from https://www.fusarium.org/page/ID, build the table with `scripts/fetch_species_complexes.sh sequencesindatabase<DATE>.zip complexes.tsv`, and add `--species-complexes complexes.tsv` to `gmg run` or `gmg guess`. With the flag, a FOSC genome gets the complex in place of a species name (`withheld` code `species_complex`); without it, no complex is reported and the species name stands.
+**Species complexes (optional, *Fusarium*).** The *F. oxysporum* species complex (FOSC) and other complexes come from a table kept in PopSeq (`catalog/labels/species_complexes.csv` in https://github.com/stajichlab/PopSeq; FusariumID is its authority, and the *F. graminearum* species complex comes from a published list). Download it with `scripts/fetch_species_complexes.sh complexes.csv` (add `--ref <commit>` to pin a version) and add `--species-complexes complexes.csv` to `gmg run` or `gmg guess`. With the flag, a FOSC genome gets the complex in place of a species name (`withheld` code `species_complex`), and an input that holds a second complex of the same genus is flagged `complex_mixture_suspected`; without it, no complex is reported and the species name stands.
 
 ### 2d. Score against known answers
 
