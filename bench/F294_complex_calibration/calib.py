@@ -101,7 +101,8 @@ def cmd_mixes(a):
             if len(out) == n:
                 break
         return out
-    contaminants = {c: pick(c, 1)[0] for c in {x for v in DESIGN.values() for x in v}}
+    # sorted: a set's order changes between Python processes, which changed the draws for the same seed
+    contaminants = {c: pick(c, 1)[0] for c in sorted({x for v in DESIGN.values() for x in v})}
     outdir = Path(a.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     sheet = []

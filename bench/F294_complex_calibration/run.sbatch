@@ -14,6 +14,7 @@
 #   INDEX   the reference index (clean rebuild of release 2026.10.5, s10000)
 #   F1      bench F1 build folder (genome_results/labels.tsv, genomes/paths.txt)
 #   CALIB   this folder's calib.py
+#   SEED    seed of the mixture draw (default 1); MIXES_ONLY=1 skips runs A and B (for more draws in another folder)
 set -euo pipefail
 : "${GMG:?}" "${OUT:?}" "${TABLE:?}" "${INDEX:?}" "${F1:?}" "${CALIB:?}" "${SCRATCH:?}"
 PY=/usr/bin/python3.12
@@ -25,23 +26,25 @@ $PY -I "$CALIB" sheet "$F1/genome_results/labels.tsv" "$F1/genomes/paths.txt" "$
 
 common=(--index "$INDEX" --species-complexes "$TABLE" --no-report)
 # A: each genome with its own genome hidden; B: with every genome of its NCBI species hidden
-for lvl in self species; do
+levels="self species"
+[ "${MIXES_ONLY:-0}" = 1 ] && levels=""
+for lvl in $levels; do
   [ -s "run_$lvl/results.jsonl" ] && [ "$(wc -l < "run_$lvl/results.jsonl")" -ge "$(($(wc -l < sheet.tsv) - 1))" ] && continue
   "$GMG" --threads "$T" -q run --sample-sheet sheet.tsv --exclude-level "$lvl" "${common[@]}" -o "run_$lvl" --resume
 done
 
 # C: in-silico mixtures
-$PY -I "$CALIB" mixes sheet.tsv "$SCRATCH/mixes" --seed 1
+$PY -I "$CALIB" mixes sheet.tsv "$SCRATCH/mixes" --seed "${SEED:-1}"
 cp "$SCRATCH/mixes/sheet.tsv" mix_sheet.tsv
 cp "$SCRATCH/mixes/exclude.txt" mix_exclude.txt
 "$GMG" --threads "$T" -q run --sample-sheet "$SCRATCH/mixes/sheet.tsv" --exclude-level self \
   --exclude-ids mix_exclude.txt "${common[@]}" -o run_mixes
 
 {
-  $PY -I "$CALIB" score run_self/results.jsonl sheet.tsv
-  echo
-  $PY -I "$CALIB" score run_species/results.jsonl sheet.tsv
-  echo
+  for lvl in $levels; do
+    $PY -I "$CALIB" score "run_$lvl/results.jsonl" sheet.tsv
+    echo
+  done
   $PY -I "$CALIB" score run_mixes/results.jsonl sheet.tsv --mixes mix_sheet.tsv
 } > scores.md
 echo "done: $OUT/scores.md"

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Species complexes: the table moves to PopSeq; a margin, a lower floor and a complex mixture check (issue #294; schema 11; a change of calls with `--species-complexes`).**
+  - The table is PopSeq's `catalog/labels/species_complexes.csv` (stajichlab/PopSeq#65). `scripts/fetch_species_complexes.sh OUT.csv [--ref REF]` downloads it (it used to build a table from a FusariumID download; `scripts/make_species_complexes.py` is removed, the builder is PopSeq's `scripts/popseq_species_complexes.py`). The *F. graminearum* species complex (FGSC) comes from a published list (Aoki et al. 2012), as FusariumID files it inside the FSAMSC; *Fusarium* names of species FusariumID files under *Neocosmospora* and other genera split from *Fusarium* are added by a rule, which gives *F. falciforme* and *F. floridanum* their complex (#290). The older three-column TSV is still read.
+  - Floor 0.98 to **0.97** (`COMPLEX_MIN_ANI`): on 2,111 fusarioid genomes the nearest genome of another complex is at most 0.957 from a FOSC genome (*F. commune*, FNSC) and the weakest link between FOSC species is 0.981. `scripts/release_checks/complex_ani_check.py` checks this against all-pairs genome ANI.
+  - **Margin:** a complex is reported only when its best hit is at least 0.01 ANI closer than the best hit of another complex (`COMPLEX_MIN_MARGIN`); otherwise `guess.species_complex.resolved` is false, the TSV column is blank and nothing is collapsed. JSON `guess.species_complex` gains `code`, `resolved`, `margin`, `other_species`.
+  - **Complex mixture check:** flag `complex_mixture_suspected` and `qc.complex_mixture`, the genus mixture detector with genomes grouped by complex. Flag only; the call is not changed.
+  - Measured (`reports/validation/complex_mixture.md`): RESULTS_PLACEHOLDER
+
 ## v0.4.0 (2026-12-22)
 
 Everything listed under "Details of v0.4.0" below ships in this version, as does the following since v0.3.2: `popsketch` (audit, population structure and the browser page), `popsketch check` (sampling check, exit 0/75/65/2), `run --from-sketches`, `--collapse`/`--collapse-within`, PERMANOVA/PERMDISP label tests, `popsketch species-match` (reads against the filed species), `depth_without_peak` (a deep run with no coverage peak gets no size), the marker mode for *Fusarium* and the species complexes (schema 10). The release, PyPI, golden and Python workflows run on `ubuntu-24.04` (`ubuntu-latest` moved to 26.04, where `gmg-cli` fails to link).
