@@ -72,7 +72,14 @@ FNSC (*F. commune*) and FRSC (*F. redolens*) genomes whose nearest remaining ref
 30 of the 2,032 labelled reference genomes have an NCBI species in a different complex than their trusted FusariumID
 label: NCBI FLSC / FusariumID FCCSC 9 (the FCCSC was split from the FLSC), NCBI FOSC / FusariumID FFSC 6, FNSC 3, FRSC
 1, FSSC 1, NCBI FFSC / FusariumID FOSC 1 (FUS01), and 9 others. The list is
-`~/projects/GmG/bench/F294_complex_calibration/final/ncbi_vs_fid_complex.tsv`. **Caution:** they were chosen with the
+`~/projects/GmG/bench/F294_complex_calibration/final/ncbi_vs_fid_complex.tsv`.
+
+**Checked by genome ANI** (`bench/F294_complex_calibration/confirm_labels.py`, 2026-12-30): for each of the 30, the
+nearest genome with a trusted label (leaving out all 30) is in the FusariumID complex, and the best genome of the
+NCBI complex is 0.036-0.21 further (`final/confirm_labels.tsv`). So all 30 are confirmed at the complex level by
+evidence independent of the markers; the species name within the complex rests on the markers alone where the nearest
+genome carries another label (e.g. the 9 *F. juglandicola*, whose nearest labelled genome is *F. celtidicola*).
+Proposed curations are in a PopSeq issue. **Caution:** they were chosen with the
 same FusariumID labels the runs are scored against, so the drop to 0 wrong calls is partly by construction. What it
 does show is that every wrong and unresolved call in runs A and B traces to these 30 references, not to the rule.
 
