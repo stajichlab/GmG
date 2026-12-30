@@ -9,6 +9,7 @@ GmG compares the k-mer content of an input with a reference collection and repor
 * A call at a rank (phylum to species) means the input's nearest reference genomes agree on that taxon and are similar enough (ANI cutoffs per rank). It is a similarity statement, not a taxonomic opinion. A name is only as good as the reference label (some BFD/NCBI labels are wrong, see `reports/label_audit/`).
 * `status = ok` means a call down to genus or species was made; `low_confidence` means only a shallow call or a `tentative_genus`; `no_match` means nothing in the reference is close enough. A `tentative_genus` is never a call.
 * Species names follow the reference label. Species complexes and recently split species are not resolved by a sketch: two close species of one genus (for example *Coccidioides immitis* and *C. posadasii*, ANI about 0.976-0.980) are told apart only when the species is in the reference.
+* *Fusarium* species complexes (`--species-complexes`) are only as good as the NCBI species of the nearest reference genomes. 30 of 2,032 fusarioid references with a FusariumID label have an NCBI species in another complex, and they cause every wrong or unresolved complex call measured; a contaminant from a sister complex (FFSC or FNSC in FOSC) is often not flagged (`reports/validation/complex_mixture.md`, #294).
 * Hits at 100% ANI (`identical_to_reference`) mean the input, or a near-identical copy, is in the reference.
 
 ## Measured accuracy (calls made / precision)

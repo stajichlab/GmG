@@ -70,8 +70,8 @@ impl Index {
         Ok(())
     }
 
-    /// Load a species-complex table (the file `scripts/fetch_species_complexes.sh` writes from a FusariumID download; not
-    /// shipped). Returns the number of species. Without it no complex is reported. Kept across `use_thresholds`.
+    /// Load a species-complex table (PopSeq `catalog/labels/species_complexes.csv`, downloaded by
+    /// `scripts/fetch_species_complexes.sh`). Returns the number of species. Without it no complex is reported. Kept across `use_thresholds`.
     fn load_species_complexes(&mut self, path: &str) -> PyResult<usize> {
         let text = std::fs::read_to_string(path).map_err(|e| PyIOError::new_err(format!("{path}: {e}")))?;
         let table = gmg_core::complexes::parse(&text);
