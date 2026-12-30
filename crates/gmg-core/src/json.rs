@@ -41,9 +41,10 @@ pub fn guess_json(index: &RefIndex, g: &Guess, query: &str, top: usize) -> Value
         .tentative_genus
         .as_ref()
         .map(|t| json!({"taxon": t.taxon, "ani": t.ani, "consistency": t.consistency}));
-    let complex = g.species_complex.as_ref().map(
-        |c| json!({"complex": c.complex, "nearest_species": c.nearest_species, "collapsed": c.collapsed}),
-    );
+    let complex = g.species_complex.as_ref().map(|c| {
+        json!({"complex": c.complex, "code": c.code, "nearest_species": c.nearest_species, "collapsed": c.collapsed,
+               "resolved": c.resolved, "margin": c.margin, "other_species": c.other_species})
+    });
     json!({"query": query, "query_hashes": g.query_hashes, "top": top_json, "calls": calls, "tentative_genus": tentative,
            "species_complex": complex, "hits": hits})
 }
