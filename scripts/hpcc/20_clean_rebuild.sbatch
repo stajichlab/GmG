@@ -44,11 +44,12 @@ echo "sketches: $(ls sk_all | wc -l) (expect the release reference set plus 72 p
 cd tax && curl -sfLO https://ftp.ncbi.nlm.nih.gov/pub/taxonomy/new_taxdump/new_taxdump.tar.gz
 MD5=$(md5sum new_taxdump.tar.gz | cut -d' ' -f1)
 tar xzf new_taxdump.tar.gz nodes.dmp names.dmp merged.dmp delnodes.dmp && cd $W
-TAXV="NCBI taxonomy new_taxdump md5 $MD5 ($(date +%Y%m%d)), fetched for the clean #223 build; BFD NCBI taxids; original BFD species string kept as label"
+LAB=$(popseq_labels $W); LABSHA=$(sha256sum $LAB | cut -c1-12)
+TAXV="NCBI taxonomy new_taxdump md5 $MD5 ($(date +%Y%m%d)), fetched for the clean #223 build; BFD NCBI taxids, PopSeq curated species ($POPSEQ_REF, assembly_labels sha256 $LABSHA); original BFD species string kept as label"
 NONFUNGAL=$(python3 -c "import json; print(','.join(json.loads([l.split('\t',1)[1] for l in open('$REL/MANIFEST.txt') if l.startswith('manifest.non_fungal_phyla')][0])))")
 
 # 3. tables: fungi (all, then the exclusions dropped and centroids reseeded); decoys in both
-python3 $REPO/scripts/normalize_taxonomy.py $I/meta.tsv tax meta_fungi_all.tsv --clusters $I/clusters_ani0.95.tsv --report taxonomy_normalization.md --taxdump-label "$TAXV"
+python3 $REPO/scripts/normalize_taxonomy.py $I/meta.tsv tax meta_fungi_all.tsv --clusters $I/clusters_ani0.95.tsv --report taxonomy_normalization.md --taxdump-label "$TAXV" --curated $LAB
 python3 $REPO/scripts/reseed_clusters.py meta_fungi_all.tsv meta_after.tsv.fungi $REPO/reports/label_audit/reference_exclusions.txt $I/reps.order.txt
 python3 $REPO/scripts/normalize_taxonomy.py $REPO/data/decoys/decoys.tsv tax meta_decoys.tsv --taxdump-label "$TAXV"
 python3 - <<PY

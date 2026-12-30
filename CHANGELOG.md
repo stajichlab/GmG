@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Index builds take PopSeq's curated species** (issue #294, PopSeq #66). `scripts/normalize_taxonomy.py --curated assembly_labels.csv.gz`: a reference genome with a `curated_species` in PopSeq gets the NCBI taxid of that name (scientific name, else synonym) and its lineage; `taxid_status` is `curated`, the BFD string stays in `label`, and names NCBI lacks are listed in the report and left as filed. `scripts/hpcc/15_release_index.sbatch` and `20_clean_rebuild.sbatch` download the table from PopSeq (`POPSEQ_REF`, default `main`; or `POPSEQ_LABELS`) and record its sha256 in the taxonomy note. The first 30 are *Fusarium* genomes filed under a species of another complex, which caused every wrong or unresolved complex call measured in #294; all 30 names are in the NCBI taxdump of the clean rebuild. Takes effect at the next index build.
+
 ## v0.4.0 (2026-12-22)
 
 Everything listed under "Details of v0.4.0" below ships in this version, as does the following since v0.3.2: `popsketch` (audit, population structure and the browser page), `popsketch check` (sampling check, exit 0/75/65/2), `run --from-sketches`, `--collapse`/`--collapse-within`, PERMANOVA/PERMDISP label tests, `popsketch species-match` (reads against the filed species), `depth_without_peak` (a deep run with no coverage peak gets no size), the marker mode for *Fusarium* and the species complexes (schema 10). The release, PyPI, golden and Python workflows run on `ubuntu-24.04` (`ubuntu-latest` moved to 26.04, where `gmg-cli` fails to link).

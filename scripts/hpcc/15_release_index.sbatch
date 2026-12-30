@@ -22,9 +22,11 @@ if [ ! -s $TD/nodes.dmp ]; then
   cd $R
 fi
 MD5=$(md5sum $TD/new_taxdump.tar.gz 2>/dev/null | cut -d" " -f1); [ -n "$MD5" ] || MD5=$(cut -d" " -f1 $TD/md5.txt)
-TAXV="NCBI taxonomy new_taxdump md5 $MD5 ($(basename $TD | sed s/taxdump_//)); BFD NCBI taxids; original BFD species string kept as label"
+# PopSeq curated species override the BFD taxid of a genome (PopSeq spec 009; issue #294, PopSeq #66)
+LAB=$(popseq_labels $R); LABSHA=$(sha256sum $LAB | cut -c1-12)
+TAXV="NCBI taxonomy new_taxdump md5 $MD5 ($(basename $TD | sed s/taxdump_//)); BFD NCBI taxids, PopSeq curated species ($POPSEQ_REF, assembly_labels sha256 $LABSHA); original BFD species string kept as label"
 python3 $GMG_REPO/scripts/normalize_taxonomy.py $I/meta.tsv $TD meta_full.tsv --clusters $I/clusters_ani0.95.tsv \
-  --report taxonomy_normalization.md --taxdump-label "new_taxdump md5 $MD5"
+  --report taxonomy_normalization.md --taxdump-label "new_taxdump md5 $MD5" --curated $LAB
 # genomes with ambiguous labels are not in the reference (reports/label_audit/reference_exclusions.txt: the 43 of the label audit and 14
 # more found by the truth-set run, #39 = 57 from 2026.10.3, plus 15 tier A/B genomes of the hand-off report, #14, from 2026.10.5): drop them from the metadata table before anything is built (their sketches stay in the store)
 # A removed genome can be a cluster centroid (15 of the first 57 were): reseed_clusters.py gives such a cluster a new centroid (the first remaining
