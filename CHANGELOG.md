@@ -7,7 +7,7 @@
   - Floor 0.98 to **0.97** (`COMPLEX_MIN_ANI`): on 2,111 fusarioid genomes the nearest genome of another complex is at most 0.957 from a FOSC genome (*F. commune*, FNSC) and the weakest link between FOSC species is 0.981. `scripts/release_checks/complex_ani_check.py` checks this against all-pairs genome ANI.
   - **Margin:** a complex is reported only when its best hit is at least 0.01 ANI closer than the best hit of another complex (`COMPLEX_MIN_MARGIN`); otherwise `guess.species_complex.resolved` is false, the TSV column is blank and nothing is collapsed. JSON `guess.species_complex` gains `code`, `resolved`, `margin`, `other_species`.
   - **Complex mixture check:** flag `complex_mixture_suspected` and `qc.complex_mixture`, the genus mixture detector with genomes grouped by complex. Flag only; the call is not changed.
-  - Measured (`reports/validation/complex_mixture.md`): RESULTS_PLACEHOLDER
+  - Measured (`reports/validation/complex_mixture.md`; 2,032 fusarioid genomes with a trusted FusariumID label, own genome hidden): FOSC 717 of 797 right, none wrong, 80 unresolved, all because of one reference filed by NCBI as *F. fujikuroi* that FusariumID calls *F. nirenbergiae* (GCA_002196585.2); FGSC 442 of 442. Every wrong (14) and unresolved (147) complex call traces to 30 references whose NCBI species is in another complex than their FusariumID label; with them hidden there are none (the 30 were chosen with the same labels, so this is partly by construction). The mixture flag: 2 of 2,032 clean genomes; a distant complex is found from about 2% of the bases, a sister complex (FFSC or FNSC in FOSC) late or not at all.
 
 ## v0.4.0 (2026-12-22)
 

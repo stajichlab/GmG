@@ -95,7 +95,11 @@ pub fn parse(text: &str) -> ComplexTable {
             default
         }
     };
-    let (i_sp, i_cx, i_col) = (col("species", Some(0)), col("complex", Some(1)), col("collapse", Some(2)));
+    let (i_sp, i_cx, i_col) = (
+        col("species", Some(0)),
+        col("complex", Some(1)),
+        col("collapse", Some(2)),
+    );
     let (i_code, i_parent) = (col("complex_code", None), col("parent_code", None));
     let rows: Box<dyn Iterator<Item = &str>> = if has_header {
         Box::new(lines)
@@ -170,14 +174,19 @@ mod tests {
         assert!(t["Fusarium oxysporum"].collapse && !t["Fusarium graminearum"].collapse);
         let q = &t["Fusarium quoted, name"];
         assert_eq!(q.complex, "A \"quoted\" complex (FQSC)");
-        assert_eq!(q.code, "FQSC", "code taken from the name when the column is empty");
+        assert_eq!(
+            q.code, "FQSC",
+            "code taken from the name when the column is empty"
+        );
     }
 
     #[test]
     fn code_of_falls_back_to_the_name() {
         assert_eq!(code_of("Fusarium oxysporum species complex (FOSC)"), "FOSC");
-        assert_eq!(code_of("Neocosmospora (formerly Fusarium solani species complex)"),
-                   "Neocosmospora (formerly Fusarium solani species complex)");
+        assert_eq!(
+            code_of("Neocosmospora (formerly Fusarium solani species complex)"),
+            "Neocosmospora (formerly Fusarium solani species complex)"
+        );
         assert_eq!(code_of("Bisifusarium"), "Bisifusarium");
     }
 

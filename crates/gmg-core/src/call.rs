@@ -169,7 +169,11 @@ impl Guess {
                 continue;
             }
             if r == 5 {
-                if let Some(c) = self.species_complex.as_ref().filter(|c| c.collapsed && c.resolved) {
+                if let Some(c) = self
+                    .species_complex
+                    .as_ref()
+                    .filter(|c| c.collapsed && c.resolved)
+                {
                     return Some(Withheld {
                         rank: 5,
                         code: "species_complex",
@@ -513,7 +517,10 @@ mod tests {
         let q: Vec<u64> = (0..1000).collect();
         let run = |other: (&str, std::ops::Range<u64>)| {
             let mut b = IndexBuilder::new(21, 1, 42);
-            b.add(m("o1", "Fusarium", "Fusarium oxysporum"), (0..1000).collect());
+            b.add(
+                m("o1", "Fusarium", "Fusarium oxysporum"),
+                (0..1000).collect(),
+            );
             b.add(m("x1", "Fusarium", other.0), other.1.collect());
             guess(&b.build(4), &q, &|_| false, &th)
         };
@@ -533,7 +540,10 @@ mod tests {
         for name in ["Fusarium sp. Z", "Fusarium unlisted"] {
             let g = run((name, 0..999));
             let c = g.species_complex.as_ref().expect("complex");
-            assert!(c.resolved && c.margin.is_none() && c.other_species.is_none(), "{name}");
+            assert!(
+                c.resolved && c.margin.is_none() && c.other_species.is_none(),
+                "{name}"
+            );
         }
         // another complex below the window (ANI 0.5^(1/21) = 0.967 > 1.0 - 0.1, so inside it; 0.05 -> 0.867, outside)
         let g = run(("Fusarium commune", 0..50));

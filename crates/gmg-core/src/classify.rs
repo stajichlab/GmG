@@ -439,7 +439,9 @@ pub fn complex_mixture_scan(
             if sp.is_empty() || crate::index::is_placeholder_species(sp) {
                 return 0;
             }
-            let Some(e) = crate::complexes::lookup(table, sp) else { return 0 };
+            let Some(e) = crate::complexes::lookup(table, sp) else {
+                return 0;
+            };
             match codes.iter().position(|c| *c == e.code) {
                 Some(i) => i as u32,
                 None => {
@@ -1137,7 +1139,12 @@ mod complex_mixture_tests {
         l[0] = "Ascomycota".into();
         l[4] = "Fusarium".into();
         l[5] = species.into();
-        GenomeMeta { id: id.into(), taxid: 1, lineage: l, ..Default::default() }
+        GenomeMeta {
+            id: id.into(),
+            taxid: 1,
+            lineage: l,
+            ..Default::default()
+        }
     }
 
     #[test]
@@ -1160,7 +1167,10 @@ mod complex_mixture_tests {
         };
         let scan = |q: Vec<u64>| {
             let g = crate::guess(&ix, &q, &|_| false, &th);
-            assert!(g.species_complex.as_ref().is_some_and(|c| c.resolved && c.code == "FOSC"));
+            assert!(g
+                .species_complex
+                .as_ref()
+                .is_some_and(|c| c.resolved && c.code == "FOSC"));
             complex_mixture_scan(&ix, &g, &q, &th, &|_| false).expect("scan")
         };
         // clean FOSC genome: everything explained by FOSC
@@ -1170,7 +1180,10 @@ mod complex_mixture_tests {
         let c = scan((0..1000).chain(5000..5100).collect());
         assert!(c.suspected, "{:?}", c.to_json());
         let s = c.second.as_ref().unwrap();
-        assert_eq!((s.code.as_str(), s.species.as_str(), s.hashes), ("FSSC", "Fusarium solani", 100));
+        assert_eq!(
+            (s.code.as_str(), s.species.as_str(), s.hashes),
+            ("FSSC", "Fusarium solani", 100)
+        );
         assert!((s.concentration - 1.0).abs() < 1e-9);
         // 5 FSSC hashes: below COMPLEX_MIXTURE_MIN_HASHES, reported but not flagged
         let c = scan((0..1000).chain(5000..5005).collect());
@@ -1178,13 +1191,25 @@ mod complex_mixture_tests {
         // 100 FSSC hashes, but most of what FOSC does not explain is unknown (400 hashes in no reference genome): the
         // second complex is 100 / 500 = 0.2 of the rest, below COMPLEX_MIXTURE_MIN_FRACTION_OF_REST (0.5)
         let c = scan((0..1000).chain(5000..5100).chain(30000..30400).collect());
-        assert!(!c.suspected && c.second.as_ref().unwrap().fraction_of_rest < 0.3, "{:?}", c.to_json());
+        assert!(
+            !c.suspected && c.second.as_ref().unwrap().fraction_of_rest < 0.3,
+            "{:?}",
+            c.to_json()
+        );
         // hashes of a genome with a provisional name belong to no complex
         let c = scan((0..1000).chain(8000..8100).collect());
         assert!(!c.suspected && c.second.is_none());
         // no complex call, no scan
         let q: Vec<u64> = (5000..6000).collect();
-        let g = crate::guess(&ix, &q, &|_| false, &crate::Thresholds { min_shared: [1; 6], ..Default::default() });
+        let g = crate::guess(
+            &ix,
+            &q,
+            &|_| false,
+            &crate::Thresholds {
+                min_shared: [1; 6],
+                ..Default::default()
+            },
+        );
         assert!(complex_mixture_scan(&ix, &g, &q, &th, &|_| false).is_none());
     }
 }
