@@ -1,50 +1,46 @@
 #!/usr/bin/env bash
-# Build the species-complex table that `gmg run` / `gmg guess --species-complexes` read, from a FusariumID download.
+# Download the species-complex table that `gmg run` / `gmg guess --species-complexes` read.
 #
-# The table is derived from FusariumID (https://www.fusarium.org/page/ID) and is not shipped with gmg: FusariumID's
-# terms apply to the copy you make, so you download the database yourself and keep the output on your machine.
+# The table lives in PopSeq: catalog/labels/species_complexes.csv in https://github.com/stajichlab/PopSeq (columns and
+# rules: PopSeq specifications/009-curated-species-labels.md, section "Species complexes"). FusariumID
+# (https://www.fusarium.org/page/ID) is its authority for every complex except the F. graminearum species complex,
+# which comes from a published list (Aoki et al. 2012). GmG does not embed a copy, so a run uses the table you choose
+# and the run records which one.
 #
-# usage: scripts/fetch_species_complexes.sh SEQUENCES OUT.tsv [--collapse FOSC]
-#   SEQUENCES  the FusariumID sequence download: the `sequencesindatabase<DATE>.zip` file, or the FASTA inside it
-#   OUT.tsv    where to write the table (species, complex, collapse)
+# usage: scripts/fetch_species_complexes.sh OUT.csv [--ref REF]
+#   OUT.csv  where to write the table
+#   --ref    PopSeq branch, tag or commit to download (default main). Pin a commit for a reproducible run.
 #
-# Steps: unpack the zip (if given) into a new temporary folder, parse the FASTA into records
-# (bench/F1_fusariumid/parse_fusariumid.py), then write the table (scripts/make_species_complexes.py). The temporary
-# folder is removed at the end. FusariumID's data is untrusted input: it is only parsed, never executed.
+# Environment: GMG_POPSEQ_RAW overrides the base URL (default https://raw.githubusercontent.com/stajichlab/PopSeq);
+# the tests point it at a local folder with file://.
 set -euo pipefail
 
-if [ $# -lt 2 ]; then
-  echo "usage: $0 SEQUENCES OUT.tsv [--collapse FOSC]" >&2
+if [ $# -lt 1 ] || [ "${1#-}" != "$1" ]; then
+  echo "usage: $0 OUT.csv [--ref REF]" >&2
   exit 2
 fi
-src="$1"
-out="$2"
-shift 2
-collapse=FOSC
-if [ "${1:-}" = "--collapse" ]; then
-  collapse="${2:?--collapse needs a complex abbreviation}"
+out="$1"
+shift
+ref=main
+if [ "${1:-}" = "--ref" ]; then
+  ref="${2:?--ref needs a branch, tag or commit}"
 fi
-# no empty-array expansion here: macOS /bin/bash (3.2) aborts on "${arr[@]}" under set -u
+base="${GMG_POPSEQ_RAW:-https://raw.githubusercontent.com/stajichlab/PopSeq}"
+url="$base/$ref/catalog/labels/species_complexes.csv"
 
-here="$(cd "$(dirname "$0")" && pwd)"
-repo="$(cd "$here/.." && pwd)"
-[ -f "$src" ] || { echo "no such file: $src" >&2; exit 1; }
-
-work="$(mktemp -d "${TMPDIR:-/tmp}/gmg_fid.XXXXXX")"
-trap 'rm -rf "$work"' EXIT
-
-case "$src" in
-  *.zip)
-    mkdir "$work/unzipped"
-    unzip -q "$src" -d "$work/unzipped"
-    fasta="$(find "$work/unzipped" -name '*.fas' -o -name '*.fasta' | head -1)"
-    [ -n "$fasta" ] || { echo "no .fas or .fasta file inside $src" >&2; exit 1; }
-    ;;
-  *) fasta="$src" ;;
-esac
-
-python3 -I "$repo/bench/F1_fusariumid/parse_fusariumid.py" "$fasta" "$work/parsed"
-python3 -I "$repo/scripts/make_species_complexes.py" "$work/parsed/records.tsv" --collapse "$collapse" \
-  --source "FusariumID (fusarium.org) download, $(basename "$src"); built by scripts/fetch_species_complexes.sh" > "$out"
-[ -s "$out" ] || { echo "no table written to $out" >&2; exit 1; }
-echo "wrote $(grep -cv '^#\|^species	' "$out") species to $out" >&2
+tmp="$(mktemp "${TMPDIR:-/tmp}/gmg_complexes.XXXXXX")"
+trap 'rm -f "$tmp"' EXIT
+if ! curl -fsSL "$url" -o "$tmp"; then
+  echo "could not download $url" >&2
+  exit 1
+fi
+head -1 "$tmp" | grep -q '^species,complex,complex_code,parent_code,collapse' || {
+  echo "$url is not a species-complex table (unexpected header: $(head -1 "$tmp" | cut -c1-80))" >&2
+  exit 1
+}
+n=$(($(wc -l < "$tmp") - 1))
+[ "$n" -gt 0 ] || { echo "$url has no rows" >&2; exit 1; }
+mv "$tmp" "$out"
+trap - EXIT
+sum=$( (command -v sha256sum >/dev/null && sha256sum "$out" || shasum -a 256 "$out") | cut -d' ' -f1)
+echo "wrote $n species to $out from PopSeq $ref (sha256 $sum)" >&2

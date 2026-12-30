@@ -76,7 +76,7 @@ pub struct RefIndex {
 pub struct Explained {
     /// query hashes found in a genome of the primary genus
     pub primary: u32,
-    /// by interned genus id: other query hashes found in some genome of that genus
+    /// by interned genus id (or group id, `explained_by_group`): other query hashes found in some genome of that genus
     pub genus: Vec<u32>,
     /// by genome: other query hashes found in that genome
     pub genome: Vec<u32>,
@@ -387,25 +387,36 @@ impl RefIndex {
                 0
             }
         };
+        self.explained_by_group(query, &genus_of, self.taxa[4].len().max(1), primary, skip)
+    }
+
+    /// `explained_by_genus` for any grouping of the genomes: `group_of(genome)` is a group id below `n_groups`, 0 for a
+    /// genome in no group (ignored). The species-complex mixture check (#294) groups genomes by the complex of their
+    /// species. In the result, `genus` is indexed by group id.
+    pub fn explained_by_group(
+        &self,
+        query: &[u64],
+        group_of: &dyn Fn(u32) -> u32,
+        n_groups: usize,
+        primary: u32,
+        skip: &dyn Fn(u32) -> bool,
+    ) -> Explained {
         let mut out = Explained {
             primary: 0,
-            genus: vec![0u32; self.taxa[4].len().max(1)],
+            genus: vec![0u32; n_groups.max(1)],
             genome: vec![0u32; self.genomes.len()],
         };
         let mut stamp = vec![u32::MAX; out.genus.len()];
         let mut idx = 0u32;
         self.visit(query, &mut |gs| {
             idx += 1;
-            if gs
-                .iter()
-                .any(|&g| !skip(g) && genus_of(g) == primary && primary != 0)
-            {
+            if primary != 0 && gs.iter().any(|&g| !skip(g) && group_of(g) == primary) {
                 out.primary += 1;
                 return;
             }
             for &g in gs {
-                let gid = genus_of(g);
-                if gid == 0 || skip(g) {
+                let gid = group_of(g);
+                if gid == 0 || skip(g) || gid as usize >= stamp.len() {
                     continue;
                 }
                 if stamp[gid as usize] != idx {

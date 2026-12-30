@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 
 /// Bump when a column of results.tsv / hits.tsv or a key of results.jsonl / run.json changes meaning.
-pub const SCHEMA_VERSION: u32 = 10; // 10: species_complex (record guess.species_complex and TSV column; FOSC species calls withheld as species_complex). 9: routing_hint in the record (results.jsonl, Python, wasm; the TSV columns are unchanged). 8: explained_fraction, second_taxon, second_explained_fraction columns, mixture_suspected flag. 7: coverage_est column (reads). 6: taxid_<rank> columns, top_hit_label. 5: withheld column. 4: expected, expected_match columns (sample sheet). 2: tentative_genus column; balanced default thresholds. 3: error_code column, plain error messages
+pub const SCHEMA_VERSION: u32 = 11; // 11: species-complex table from PopSeq; guess.species_complex gains code, resolved, margin, other_species; qc.complex_mixture and flag complex_mixture_suspected; complex floor 0.97 (#294). 10: species_complex (record guess.species_complex and TSV column; FOSC species calls withheld as species_complex). 9: routing_hint in the record (results.jsonl, Python, wasm; the TSV columns are unchanged). 8: explained_fraction, second_taxon, second_explained_fraction columns, mixture_suspected flag. 7: coverage_est column (reads). 6: taxid_<rank> columns, top_hit_label. 5: withheld column. 4: expected, expected_match columns (sample sheet). 2: tentative_genus column; balanced default thresholds. 3: error_code column, plain error messages
 
 /// Species ANI cutoff for read sets (#32): repeated sequencing errors lower the containment ANI of a read set, so the
 /// assembly cutoff (0.9938) leaves 8-15% of correct species unnamed. With *C. immitis* left out of the reference its reads
@@ -71,6 +71,21 @@ pub const MIXTURE_MIN_CONCENTRATION: f64 = 0.5;
 /// and at least this share of the hashes the best hit's genus does not explain (a pure input of a novel species leaves most
 /// hashes unexplained, so a small second genus is a small share of the rest; a mixture of known organisms leaves little else).
 pub const MIXTURE_MIN_FRACTION_OF_REST: f64 = 0.3;
+
+/// Species-complex mixture check (#294): when a complex is reported, the other complex that explains most of the query
+/// hashes no genome of the called complex has is a second complex when it explains at least this fraction of ALL query
+/// hashes, at least `COMPLEX_MIXTURE_MIN_HASHES` hashes, at least `COMPLEX_MIXTURE_MIN_CONCENTRATION` of them sit in
+/// one of its genomes, and it holds at least `COMPLEX_MIXTURE_MIN_FRACTION_OF_REST` of the hashes the called complex does
+/// not explain. The last rule matters here: a complex with few reference genomes leaves much of a clean genome
+/// unexplained, and a sister complex with one genome then has a small share of that rest at high concentration.
+/// 0.5, not the genus detector's 0.3: with each genome's species hidden, six F. proliferatum genomes reached 0.35-0.38
+/// (2% FOSC hashes), while every detected in-silico mixture had 0.58 or more.
+/// The genus detector cannot see this mixture: both complexes are in one genus. Chosen from data:
+/// reports/validation/complex_mixture.md.
+pub const COMPLEX_MIXTURE_MIN_FRACTION: f64 = 0.01;
+pub const COMPLEX_MIXTURE_MIN_HASHES: u32 = 20;
+pub const COMPLEX_MIXTURE_MIN_CONCENTRATION: f64 = 0.5;
+pub const COMPLEX_MIXTURE_MIN_FRACTION_OF_REST: f64 = 0.5;
 
 /// `min_abund` value that asks for the abundance cutoff chosen from the histogram of a read set (`--min-abund auto`).
 pub const MIN_ABUND_AUTO: u32 = u32::MAX;
@@ -163,6 +178,11 @@ pub fn classify(
     } else {
         mixture_scan(ix, &g, &hashes, &|gi| skip(gi) || is_decoy(gi))
     };
+    let complex_mixture = if not_fungal {
+        None
+    } else {
+        complex_mixture_scan(ix, &g, &hashes, th, &|gi| skip(gi) || is_decoy(gi))
+    };
     let est_mb = hashes.len() as f64 * ix.scaled as f64 / 1e6;
     let range = if reads {
         None
@@ -188,6 +208,9 @@ pub fn classify(
     }
     if mixture.as_ref().is_some_and(|m| m.suspected) {
         flags.push("mixture_suspected");
+    }
+    if complex_mixture.as_ref().is_some_and(|m| m.suspected) {
+        flags.push("complex_mixture_suspected");
     }
     // reads are left out: sequencing errors lower their ANI without the genome being distant
     if !reads && g.calls[0].is_some() && g.top.as_ref().is_some_and(|t| t.ani < WEAK_PHYLUM_ANI) {
@@ -234,6 +257,9 @@ pub fn classify(
     }
     if let Some(m) = &mixture {
         qc["mixture"] = m.to_json();
+    }
+    if let Some(m) = &complex_mixture {
+        qc["complex_mixture"] = m.to_json();
     }
     qc["phylum_split"] = json!(split
         .iter()
@@ -345,6 +371,126 @@ pub fn mixture_scan(
     });
     Some(Mixture {
         primary: ix.taxa[4][primary as usize].clone(),
+        explained_fraction: e.primary as f64 / n,
+        second,
+        suspected,
+    })
+}
+
+/// Outcome of the species-complex mixture check (`qc.complex_mixture`, #294).
+pub struct ComplexMixture {
+    /// code of the called complex and the fraction of the query hashes found in any genome of a species of it
+    pub primary: String,
+    pub explained_fraction: f64,
+    pub second: Option<ComplexSecond>,
+    pub suspected: bool,
+}
+
+pub struct ComplexSecond {
+    pub code: String,
+    pub complex: String,
+    /// the species of the genome of that complex with most of those hashes
+    pub species: String,
+    pub hashes: u32,
+    /// of all query hashes
+    pub fraction: f64,
+    /// of the hashes the called complex does not explain
+    pub fraction_of_rest: f64,
+    /// share of the second complex's hashes found in that one genome
+    pub concentration: f64,
+}
+
+impl ComplexMixture {
+    pub fn to_json(&self) -> Value {
+        let r4 = |x: f64| (x * 10_000.0).round() / 10_000.0;
+        let mut v = json!({"primary": self.primary, "explained_fraction": r4(self.explained_fraction),
+                           "suspected": self.suspected});
+        if let Some(s) = &self.second {
+            v["second"] = json!({"code": s.code, "complex": s.complex, "species": s.species, "hashes": s.hashes,
+                                 "explained_fraction": r4(s.fraction), "fraction_of_rest": r4(s.fraction_of_rest),
+                                 "concentration": r4(s.concentration)});
+        }
+        v
+    }
+}
+
+/// One pass over the query hashes, grouping reference genomes by the complex of their species: the share explained by
+/// the called complex, and the other complex that explains most of the rest. Only when a resolved complex is reported.
+/// Genomes whose species is not in the table, or has a provisional name, are in no group.
+pub fn complex_mixture_scan(
+    ix: &RefIndex,
+    g: &crate::Guess,
+    hashes: &[u64],
+    th: &crate::Thresholds,
+    skip: &dyn Fn(u32) -> bool,
+) -> Option<ComplexMixture> {
+    let called = g.species_complex.as_ref().filter(|c| c.resolved)?;
+    let table = th.species_complexes.as_deref()?;
+    if hashes.is_empty() {
+        return None;
+    }
+    let mut codes: Vec<&str> = vec![""];
+    let mut names: Vec<&str> = vec![""];
+    let group: Vec<u32> = ix
+        .genomes
+        .iter()
+        .map(|gm| {
+            let sp = &gm.lineage[5];
+            if sp.is_empty() || crate::index::is_placeholder_species(sp) {
+                return 0;
+            }
+            let Some(e) = crate::complexes::lookup(table, sp) else {
+                return 0;
+            };
+            match codes.iter().position(|c| *c == e.code) {
+                Some(i) => i as u32,
+                None => {
+                    codes.push(&e.code);
+                    names.push(&e.complex);
+                    (codes.len() - 1) as u32
+                }
+            }
+        })
+        .collect();
+    let primary = codes.iter().position(|c| *c == called.code)? as u32;
+    let group_of = |gi: u32| group.get(gi as usize).copied().unwrap_or(0);
+    let e = ix.explained_by_group(hashes, &group_of, codes.len(), primary, skip);
+    let n = hashes.len() as f64;
+    let rest = n - e.primary as f64;
+    let second = e
+        .genus
+        .iter()
+        .enumerate()
+        .skip(1)
+        .filter(|&(i, &c)| c > 0 && i as u32 != primary)
+        .max_by_key(|&(i, &c)| (c, std::cmp::Reverse(i)))
+        .map(|(gid, &c)| {
+            let (gi, shared) = e
+                .genome
+                .iter()
+                .enumerate()
+                .filter(|&(i, _)| group[i] == gid as u32)
+                .max_by_key(|&(i, &c)| (c, std::cmp::Reverse(i)))
+                .map(|(i, &c)| (i, c))
+                .unwrap_or((0, 0));
+            ComplexSecond {
+                code: codes[gid].to_string(),
+                complex: names[gid].to_string(),
+                species: ix.genomes[gi].lineage[5].clone(),
+                hashes: c,
+                fraction: c as f64 / n,
+                fraction_of_rest: if rest > 0.0 { c as f64 / rest } else { 0.0 },
+                concentration: shared as f64 / c.max(1) as f64,
+            }
+        });
+    let suspected = second.as_ref().is_some_and(|s| {
+        s.fraction >= COMPLEX_MIXTURE_MIN_FRACTION
+            && s.hashes >= COMPLEX_MIXTURE_MIN_HASHES
+            && s.concentration >= COMPLEX_MIXTURE_MIN_CONCENTRATION
+            && s.fraction_of_rest >= COMPLEX_MIXTURE_MIN_FRACTION_OF_REST
+    });
+    Some(ComplexMixture {
+        primary: called.code.clone(),
         explained_fraction: e.primary as f64 / n,
         second,
         suspected,
@@ -980,5 +1126,90 @@ mod read_like_fasta_tests {
             Some((1.0, &range)),
         );
         assert!(!f.contains(&"read_like_fasta"), "{f:?}");
+    }
+}
+
+#[cfg(test)]
+mod complex_mixture_tests {
+    use super::*;
+    use crate::index::{GenomeMeta, IndexBuilder};
+
+    fn m(id: &str, species: &str) -> GenomeMeta {
+        let mut l: [String; 6] = Default::default();
+        l[0] = "Ascomycota".into();
+        l[4] = "Fusarium".into();
+        l[5] = species.into();
+        GenomeMeta {
+            id: id.into(),
+            taxid: 1,
+            lineage: l,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_second_complex_in_the_same_genus_is_flagged() {
+        let mut b = IndexBuilder::new(21, 1, 42);
+        b.add(m("o1", "Fusarium oxysporum"), (0..1000).collect());
+        b.add(m("o2", "Fusarium nirenbergiae"), (0..990).collect());
+        b.add(m("s1", "Fusarium solani"), (5000..6000).collect());
+        b.add(m("u1", "Fusarium sp. Z"), (8000..9000).collect());
+        let ix = b.build(4);
+        let th = crate::Thresholds {
+            min_shared: [1; 6],
+            species_complexes: Some(std::sync::Arc::new(crate::complexes::parse(
+                "species,complex,complex_code,parent_code,collapse\n\
+                 Fusarium oxysporum,Fusarium oxysporum species complex (FOSC),FOSC,,1\n\
+                 Fusarium nirenbergiae,Fusarium oxysporum species complex (FOSC),FOSC,,1\n\
+                 Fusarium solani,Neocosmospora (formerly Fusarium solani species complex),FSSC,,0\n",
+            ))),
+            ..Default::default()
+        };
+        let scan = |q: Vec<u64>| {
+            let g = crate::guess(&ix, &q, &|_| false, &th);
+            assert!(g
+                .species_complex
+                .as_ref()
+                .is_some_and(|c| c.resolved && c.code == "FOSC"));
+            complex_mixture_scan(&ix, &g, &q, &th, &|_| false).expect("scan")
+        };
+        // clean FOSC genome: everything explained by FOSC
+        let c = scan((0..1000).collect());
+        assert!(!c.suspected && c.second.is_none() && (c.explained_fraction - 1.0).abs() < 1e-9);
+        // 100 FSSC hashes on top (about 9% of the input): flagged, second complex named
+        let c = scan((0..1000).chain(5000..5100).collect());
+        assert!(c.suspected, "{:?}", c.to_json());
+        let s = c.second.as_ref().unwrap();
+        assert_eq!(
+            (s.code.as_str(), s.species.as_str(), s.hashes),
+            ("FSSC", "Fusarium solani", 100)
+        );
+        assert!((s.concentration - 1.0).abs() < 1e-9);
+        // 5 FSSC hashes: below COMPLEX_MIXTURE_MIN_HASHES, reported but not flagged
+        let c = scan((0..1000).chain(5000..5005).collect());
+        assert!(!c.suspected && c.second.is_some());
+        // 100 FSSC hashes, but most of what FOSC does not explain is unknown (400 hashes in no reference genome): the
+        // second complex is 100 / 500 = 0.2 of the rest, below COMPLEX_MIXTURE_MIN_FRACTION_OF_REST (0.5)
+        let c = scan((0..1000).chain(5000..5100).chain(30000..30400).collect());
+        assert!(
+            !c.suspected && c.second.as_ref().unwrap().fraction_of_rest < 0.3,
+            "{:?}",
+            c.to_json()
+        );
+        // hashes of a genome with a provisional name belong to no complex
+        let c = scan((0..1000).chain(8000..8100).collect());
+        assert!(!c.suspected && c.second.is_none());
+        // no complex call, no scan
+        let q: Vec<u64> = (5000..6000).collect();
+        let g = crate::guess(
+            &ix,
+            &q,
+            &|_| false,
+            &crate::Thresholds {
+                min_shared: [1; 6],
+                ..Default::default()
+            },
+        );
+        assert!(complex_mixture_scan(&ix, &g, &q, &th, &|_| false).is_none());
     }
 }

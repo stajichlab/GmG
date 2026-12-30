@@ -93,11 +93,25 @@ pub struct Tentative {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ComplexCall {
     pub complex: String,
+    /// the complex's code (`FOSC`, `FGSC`, ...)
+    pub code: String,
     /// the species the near-best hits vote for (kept even when it is not called)
     pub nearest_species: String,
-    /// true when the complex replaces the species call (its species are not separable from a genome sketch)
+    /// true when the complex replaces the species call (its species are not separable from a genome sketch); never true
+    /// when `resolved` is false
     pub collapsed: bool,
+    /// best in-complex hit ANI minus best hit ANI of another complex (`complexes::COMPLEX_MIN_MARGIN`); None when no hit of
+    /// another complex lies within `COMPLEX_MARGIN_WINDOW` of the best in-complex hit. Hits whose species is not in the
+    /// table, or has a provisional name, do not count as another complex: their complex is unknown.
+    pub margin: Option<f64>,
+    /// the species of that best hit of another complex
+    pub other_species: Option<String>,
+    /// false when `margin` is below `COMPLEX_MIN_MARGIN`: the query sits between two complexes and none is reported
+    pub resolved: bool,
 }
+
+/// How far below the best in-complex hit (ANI) the search for a hit of another complex goes.
+pub const COMPLEX_MARGIN_WINDOW: f64 = 0.1;
 
 #[derive(Clone, Debug)]
 pub struct Guess {
@@ -155,7 +169,11 @@ impl Guess {
                 continue;
             }
             if r == 5 {
-                if let Some(c) = self.species_complex.as_ref().filter(|c| c.collapsed) {
+                if let Some(c) = self
+                    .species_complex
+                    .as_ref()
+                    .filter(|c| c.collapsed && c.resolved)
+                {
                     return Some(Withheld {
                         rank: 5,
                         code: "species_complex",
@@ -210,6 +228,59 @@ pub fn guess(
 ) -> Guess {
     let hits = index.search(query, skip);
     guess_from_hits(index, query.len(), &hits, th)
+}
+
+/// The complex call for species `sp` (entry `e`): the margin between the best hit in the complex and the best hit of
+/// another complex, and whether it is resolved.
+fn complex_call(
+    index: &RefIndex,
+    qlen: usize,
+    hits: &[Hit],
+    table: &crate::complexes::ComplexTable,
+    e: &crate::complexes::ComplexEntry,
+    sp: &str,
+) -> ComplexCall {
+    let ani_of = |h: &Hit| (h.shared as f64 / qlen.max(1) as f64).powf(1.0 / index.ksize as f64);
+    let code_of = |h: &Hit| {
+        let name = &index.genomes[h.genome as usize].lineage[5];
+        if name.is_empty() || is_placeholder_species(name) {
+            return None;
+        }
+        crate::complexes::lookup(table, name).map(|c| (c.code.as_str(), name))
+    };
+    // hits are sorted by shared hashes, so by ANI
+    let mut best_in = None;
+    let mut other = None;
+    for h in hits {
+        let a = ani_of(h);
+        if best_in.is_some_and(|b: f64| a < b - COMPLEX_MARGIN_WINDOW) {
+            break;
+        }
+        match code_of(h) {
+            Some((c, _)) if c == e.code => best_in = best_in.or(Some(a)),
+            Some((_, name)) if other.is_none() => other = Some((a, name.clone())),
+            _ => {}
+        }
+        if best_in.is_some() && other.is_some() {
+            break;
+        }
+    }
+    let margin = match (best_in, &other) {
+        (Some(i), Some((o, _))) if *o >= i - COMPLEX_MARGIN_WINDOW => Some(i - o),
+        // a hit of another complex above every in-complex hit
+        (None, Some(_)) => Some(f64::NEG_INFINITY),
+        _ => None,
+    };
+    let resolved = margin.is_none_or(|m| m >= crate::complexes::COMPLEX_MIN_MARGIN);
+    ComplexCall {
+        complex: e.complex.clone(),
+        code: e.code.clone(),
+        nearest_species: sp.to_string(),
+        collapsed: e.collapse && resolved,
+        margin: margin.filter(|m| m.is_finite()),
+        other_species: other.filter(|_| margin.is_some()).map(|(_, n)| n),
+        resolved,
+    }
 }
 
 pub fn guess_from_hits(index: &RefIndex, qlen: usize, hits: &[Hit], th: &Thresholds) -> Guess {
@@ -323,18 +394,16 @@ pub fn guess_from_hits(index: &RefIndex, qlen: usize, hits: &[Hit], th: &Thresho
     } else {
         None
     };
-    // species complex: annotate when the genus is called and the top hit is close; a collapsing complex replaces the species call
+    // species complex: annotate when the genus is called, the top hit is close and no hit of another complex is nearly as
+    // close; a collapsing complex replaces the species call
     let species_complex = votes[5]
         .taxon
         .as_ref()
         .filter(|_| calls[4].is_some() && ani >= crate::complexes::COMPLEX_MIN_ANI)
         .and_then(|sp| {
             let table = th.species_complexes.as_deref()?;
-            crate::complexes::lookup(table, sp).map(|e| ComplexCall {
-                complex: e.complex.clone(),
-                nearest_species: sp.clone(),
-                collapsed: e.collapse,
-            })
+            let e = crate::complexes::lookup(table, sp)?;
+            Some(complex_call(index, qlen, hits, table, e, sp))
         });
     if species_complex.as_ref().is_some_and(|c| c.collapsed) {
         calls[5] = None;
@@ -427,10 +496,58 @@ mod tests {
         // not in the table
         let g = guess(&ix, &(9000..10000).collect::<Vec<_>>(), &|_| false, &th);
         assert!(g.species_complex.is_none());
-        // too far from the FOSC genome (containment 0.5 -> ANI ~0.967 < 0.98): no complex claimed
-        let q: Vec<u64> = (0..500).chain(20000..20500).collect();
+        // too far from the FOSC genome (containment 0.4 -> ANI ~0.957 < 0.97): no complex claimed
+        let q: Vec<u64> = (0..400).chain(20000..20600).collect();
         let g = guess(&ix, &q, &|_| false, &th);
         assert!(g.species_complex.is_none());
+    }
+
+    #[test]
+    fn species_complex_needs_a_margin_over_other_complexes() {
+        let table = std::sync::Arc::new(crate::complexes::parse(
+            "species,complex,complex_code,parent_code,collapse\n\
+             Fusarium oxysporum,Fusarium oxysporum species complex (FOSC),FOSC,,1\n\
+             Fusarium commune,Fusarium nisikadoi species complex (FNSC),FNSC,,0\n",
+        ));
+        let th = Thresholds {
+            min_shared: [1; 6],
+            species_complexes: Some(table),
+            ..Default::default()
+        };
+        let q: Vec<u64> = (0..1000).collect();
+        let run = |other: (&str, std::ops::Range<u64>)| {
+            let mut b = IndexBuilder::new(21, 1, 42);
+            b.add(
+                m("o1", "Fusarium", "Fusarium oxysporum"),
+                (0..1000).collect(),
+            );
+            b.add(m("x1", "Fusarium", other.0), other.1.collect());
+            guess(&b.build(4), &q, &|_| false, &th)
+        };
+        // another complex 0.017 below the FOSC hit (containment 0.7 -> ANI 0.983): resolved, collapsed
+        let g = run(("Fusarium commune", 0..700));
+        let c = g.species_complex.as_ref().expect("complex");
+        assert!(c.resolved && c.collapsed && c.code == "FOSC");
+        assert!((c.margin.unwrap() - (1.0 - 0.7f64.powf(1.0 / 21.0))).abs() < 1e-9);
+        assert_eq!(c.other_species.as_deref(), Some("Fusarium commune"));
+        // another complex almost as close (ANI 0.9998): not resolved, not collapsed, no species_complex withholding
+        let g = run(("Fusarium commune", 0..995));
+        let c = g.species_complex.as_ref().expect("complex");
+        assert!(!c.resolved && !c.collapsed);
+        assert!(c.margin.unwrap() < crate::complexes::COMPLEX_MIN_MARGIN);
+        assert_ne!(g.withheld(&th).map(|w| w.code), Some("species_complex"));
+        // a provisional name or a species missing from the table is not another complex
+        for name in ["Fusarium sp. Z", "Fusarium unlisted"] {
+            let g = run((name, 0..999));
+            let c = g.species_complex.as_ref().expect("complex");
+            assert!(
+                c.resolved && c.margin.is_none() && c.other_species.is_none(),
+                "{name}"
+            );
+        }
+        // another complex below the window (ANI 0.5^(1/21) = 0.967 > 1.0 - 0.1, so inside it; 0.05 -> 0.867, outside)
+        let g = run(("Fusarium commune", 0..50));
+        assert!(g.species_complex.as_ref().unwrap().margin.is_none());
     }
 
     #[test]

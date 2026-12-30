@@ -122,7 +122,7 @@ enum Cmd {
         /// `known` (default), `permissive`, `novel`, `markers`, or a JSON file (min_shared[6], min_ani[6], min_consistency[6], margin, top_n, tentative_genus_min_ani)
         #[arg(long)]
         thresholds: Option<String>,
-        /// species-complex table from scripts/fetch_species_complexes.sh (FusariumID-derived, not shipped); without it no complex is reported
+        /// species-complex table (PopSeq catalog/labels/species_complexes.csv; download it with scripts/fetch_species_complexes.sh); without it no complex is reported
         #[arg(long)]
         species_complexes: Option<PathBuf>,
         /// json (default: one JSON object per query), tsv (header + one row per query) or table (one readable line per query)
@@ -146,7 +146,7 @@ enum Cmd {
         /// `known` (default), `permissive` (older, lower genus cutoff), `novel` (queries that may belong to a genus absent from the reference), `markers` (marker sequences against a marker index, docs/marker-mode.md), or a JSON file
         #[arg(long)]
         thresholds: Option<String>,
-        /// species-complex table from scripts/fetch_species_complexes.sh (FusariumID-derived, not shipped); without it no complex is reported
+        /// species-complex table (PopSeq catalog/labels/species_complexes.csv; download it with scripts/fetch_species_complexes.sh); without it no complex is reported
         #[arg(long)]
         species_complexes: Option<PathBuf>,
         /// auto (by extension), assembly or reads
