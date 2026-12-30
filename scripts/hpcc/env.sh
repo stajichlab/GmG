@@ -9,6 +9,9 @@
 #   GMG_PARTITION    Slurm partition for new jobs. Default: stajichlab (the lab's partition for new jobs). The job
 #                    scripts still carry their old `#SBATCH -p` line; submit with scripts/hpcc/submit.sh, which passes
 #                    `-p "$GMG_PARTITION"` on the sbatch command line (that overrides the #SBATCH line).
+#   POPSEQ_LABELS    PopSeq catalog/labels/assembly_labels.csv.gz for the curated species of reference genomes
+#                    (normalize_taxonomy.py --curated). Default: downloaded from PopSeq $POPSEQ_REF (default main)
+#                    into the build folder by the index build scripts; its sha256 goes into the taxonomy note.
 #   GMG_REPO         the git checkout on the HPCC (clone with `gh repo clone stajichlab/GmG ~/projects/GmG`; update with `git pull`)
 export GMG_SHARED_RUNS=${GMG_SHARED_RUNS:-/bigdata/stajichlab/shared/projects/GmG_runs}
 export GR=${GR:-$GMG_SHARED_RUNS}
@@ -16,6 +19,14 @@ export GMG=$GR/bin/gmg   # follows GR (not taken from the environment, so a stal
 export BFD_GENOMES=${BFD_GENOMES:-/bigdata/stajichlab/shared/projects/BFD/Fungi_BFD_runs/input_clean_genomes}
 export GMG_REPO=${GMG_REPO:-$HOME/projects/GmG}
 export GMG_PARTITION=${GMG_PARTITION:-stajichlab}
+export POPSEQ_REF=${POPSEQ_REF:-main}
+
+# popseq_labels DIR: print the path of PopSeq's assembly_labels.csv.gz, downloading it into DIR unless POPSEQ_LABELS is set
+popseq_labels() {
+    if [ -n "${POPSEQ_LABELS:-}" ]; then echo "$POPSEQ_LABELS"; return; fi
+    curl -sfL -o "$1/assembly_labels.csv.gz" \
+        "https://raw.githubusercontent.com/stajichlab/PopSeq/$POPSEQ_REF/catalog/labels/assembly_labels.csv.gz" && echo "$1/assembly_labels.csv.gz"
+}
 if [ "$GR" = "$GMG_SHARED_RUNS" ] && [ -z "${GMG_QUIET:-}" ]; then
     echo "gmg env: GR=$GR is the shared group folder; set GR=\$HOME/projects/GmG/runs/<what> for one-off runs (GMG_QUIET=1 hides this)" >&2
 fi

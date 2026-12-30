@@ -8,7 +8,11 @@ from it with a recorded NCBI taxdump (`new_taxdump`, md5 and date go into the in
   class for some incertae sedis fungi; GmG skips blank ranks rather than failing them);
 * merged taxids are followed; a deleted or unknown taxid keeps the source labels and gets no taxid (`taxid_status`);
 * the original source label (the BFD species string) is kept in the `label` column of the metadata table and the index,
-  reported as `top_hit_label` next to the NCBI name.
+  reported as `top_hit_label` next to the NCBI name;
+* a genome with a **curated species in PopSeq** (`curated_species` of `catalog/labels/assembly_labels.csv.gz`, spec 009)
+  takes the NCBI taxid of that name instead (`--curated`; `taxid_status` `curated`). The first 30 are *Fusarium* genomes
+  filed under a species of another species complex (PopSeq #66, #294). The index build scripts download the table from
+  PopSeq (`POPSEQ_REF`, default `main`) and record its sha256 in the taxonomy note.
 
 ## How different was BFD from NCBI?
 
@@ -26,7 +30,8 @@ species`. Optional: `cluster`, `phylum_taxid class_taxid order_taxid family_taxi
 Columns are found by name, order does not matter, extra columns are ignored.
 
 ```
-python3 scripts/normalize_taxonomy.py meta.tsv taxdump/ meta_ncbi.tsv --clusters clusters.tsv --report taxonomy_normalization.md
+python3 scripts/normalize_taxonomy.py meta.tsv taxdump/ meta_ncbi.tsv --clusters clusters.tsv --report taxonomy_normalization.md \
+    --curated assembly_labels.csv.gz
 gmg build --meta meta_ncbi.tsv --sketches sketches/ -o bfd.gmgi --taxonomy-version "NCBI new_taxdump 2026-10-29"
 ```
 
