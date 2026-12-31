@@ -2,7 +2,7 @@
 """Rebuild the lineage columns of a post-freeze truth table for the same genomes (issue #290).
 
 usage: relabel_post_freeze.py OLD_META.tsv POPSEQ_ASSEMBLIES.csv.gz TAXDUMP_DIR REF_META.tsv OUT_META.tsv
-                              [--curated ASSEMBLY_LABELS.csv.gz] [--report OUT.md]
+                              [--curated ASSEMBLY_LABELS.csv.gz] [--suppressed SUPPRESSED.csv.gz] [--report OUT.md]
 
 The genome set and the columns release, level, n50 and total_len are kept from OLD_META (the selection of
 select_post_freeze.py). Everything else is rebuilt:
@@ -12,6 +12,8 @@ select_post_freeze.py). Everything else is rebuilt:
     species-rank taxids their species (#221) and blanks placeholder names (sp., cf., aff., nr.);
   - species from PopSeq's `curated_species` (`catalog/labels/assembly_labels.csv.gz`) where there is one, as spec 009
     says consumers should; the genus then follows the curated name's first word;
+  - genomes in PopSeq's `catalog/labels/suppressed_assemblies.csv.gz` (--suppressed: untrusted sources, #303) are
+    dropped from the table: their labels are not truth;
   - species_in_bfd / genus_in_bfd against REF_META (columns 7 and 8 are genus and species), as select_post_freeze.py does with
     bfd_meta.tsv. To rescore runs, give the metadata of the index they were run on, so the flags match its references.
 
@@ -61,11 +63,15 @@ def read_bfd(path):
     return {r[7] for r in rows if len(r) > 7 and r[7]}, {r[6] for r in rows if len(r) > 6 and r[6]}
 
 
-def relabel(old_rows, popseq_tax, lineage, curated, bfd_species, bfd_genera):
+def relabel(old_rows, popseq_tax, lineage, curated, bfd_species, bfd_genera, suppressed=frozenset()):
     """Returns (new rows, stats Counter, list of per-genome changes (id, column, old, new))."""
     out, st, changes = [], collections.Counter(), []
     for r in old_rows:
         acc = base_acc(r["id"])
+        if acc in suppressed:
+            st["dropped: suppressed by PopSeq"] += 1
+            changes.append((r["id"], "dropped (PopSeq suppressed)", r["species"], ""))
+            continue
         taxid = popseq_tax.get(acc)
         if taxid is None:
             st["not in PopSeq, old taxid kept"] += 1
@@ -98,6 +104,7 @@ def relabel(old_rows, popseq_tax, lineage, curated, bfd_species, bfd_genera):
                 st[f"{c} {r[c]} -> {row[c]}"] += 1
         out.append(row)
     st["genomes"] = len(out)
+    st["genomes, before"] = len(old_rows)
     st["species named, before"] = sum(1 for r in old_rows if r["species"])
     st["species named, after"] = sum(1 for r in out if r["species"])
     return out, st, changes
@@ -106,10 +113,10 @@ def relabel(old_rows, popseq_tax, lineage, curated, bfd_species, bfd_genera):
 def report_md(st, changes, args):
     lines = ["# Post-freeze truth table rebuilt (#290)", "",
              f"- old table: `{args.old}`", f"- PopSeq assemblies: `{args.popseq}`", f"- taxdump: `{args.taxdump}`",
-             f"- curated species: `{args.curated or 'none'}`", "", "| count | value |", "|---|---|"]
+             f"- curated species: `{args.curated or 'none'}`", f"- suppressed: `{args.suppressed or 'none'}`", "", "| count | value |", "|---|---|"]
     lines += [f"| {k} | {v} |" for k, v in sorted(st.items())]
     if changes:
-        lines += ["", "## taxid and curated-species changes", "", "| genome | what | old | new |", "|---|---|---|---|"]
+        lines += ["", "## taxid, curated-species and suppression changes", "", "| genome | what | old | new |", "|---|---|---|---|"]
         lines += [f"| {g} | {w} | {o or '—'} | {n} |" for g, w, o, n in changes]
     return "\n".join(lines) + "\n"
 
@@ -122,13 +129,18 @@ def main(argv=None):
     ap.add_argument("bfd")
     ap.add_argument("out")
     ap.add_argument("--curated")
+    ap.add_argument("--suppressed")
     ap.add_argument("--report")
     args = ap.parse_args(argv)
     old = list(csv.DictReader(open(args.old), delimiter="\t"))
     lin_stats = collections.Counter()
     lineage = load_lineage(args.taxdump, lin_stats)
     bs, bg = read_bfd(args.bfd)
-    rows, st, changes = relabel(old, read_popseq_taxids(args.popseq), lineage, read_curated(args.curated), bs, bg)
+    supp = set()
+    if args.suppressed:
+        with _open(args.suppressed) as f:
+            supp = {r["assembly_accession"] for r in csv.DictReader(f)}
+    rows, st, changes = relabel(old, read_popseq_taxids(args.popseq), lineage, read_curated(args.curated), bs, bg, supp)
     with open(args.out, "w", newline="") as f:
         w = csv.DictWriter(f, COLS, delimiter="\t", lineterminator="\n")
         w.writeheader()

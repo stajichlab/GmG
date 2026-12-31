@@ -4,47 +4,46 @@ Made on 2026-12-28 with `scripts/release_checks/summarize_validation.sh` (summar
 
 - `222_reps_vs_fullreflist.md`: the representatives index (`bfd-reps-2026.10.5-s20000`) against the full index with the same representatives as references. Rule agreed in #222: a drop of more than 1 point at phylum to genus in any mode is a failure. Result: no drop; the representatives index keeps its own thresholds. Leave-out (loo) and leave-species-out (los) are identical on the representatives index because no species there has two genomes.
 - `223_exclusion.md`: calls on the 1,257 post-freeze genomes with and without the 72 reference exclusions (before and after indexes rebuilt from one taxonomy, `scripts/hpcc/20_clean_rebuild.sbatch`). Result: no call changes between right and wrong at any rank; the exclusions add at most 4 calls at a rank (from no call to a call); precision changes by at most 0.1 point. Verdict: no detectable effect. Caveat: the rebuild uses the current NCBI taxonomy (new_taxdump md5 14d395f15d06a042ee4e293199573ff3), not the release's, so the numbers are compared with each other, not with the release.
-- `225_genus.md`: post-freeze precision with each genus weighted once, and without the largest genus (*Candidozyma*, 316 genomes). Result: genus precision 0.988 headline, 0.924 genus-weighted over 133 genera, 0.982 without *Candidozyma*; species 0.984 headline over 767 calls, 0.904 genus-weighted over 79 genera, 0.973 without *Candidozyma* (truth table of 2026-12-30, below).
+- `225_genus.md`: post-freeze precision with each genus weighted once, and without the largest genus (*Candidozyma*, 316 genomes). Result on the rebuilt truth table (below; 1,208 genomes): genus precision 0.994 headline, 0.971 genus-weighted over 124 genera, 0.991 without *Candidozyma*; species 0.997 over 749 calls, 0.993 genus-weighted over 71 genera. On 2026-12-28: genus 0.988 / 0.924 / 0.982.
 
-## Truth table rebuilt, 2026-12-30 (#290)
+## Truth table rebuilt, 2026-12-30/31 (#290, #303)
 
 The truth table used on 2026-12-28 was written by `select_post_freeze.py` before #247 (#221), so it had a species for only 52 of the
-1,257 genomes and species precision rested on 39 calls. `data/validation/post_freeze.meta.tsv` is rebuilt for the same genomes by
-`analysis/gmg_validation/relabel_post_freeze.py` (job `scripts/hpcc/23_post_freeze_truth.sbatch`): taxid from PopSeq
-`fungi_assemblies.csv.gz`, lineage from the clean rebuild's taxdump (md5 14d395f1…, the taxonomy of the indexes scored here),
-PopSeq `curated_species` where set (none of these 1,257), placeholder names (sp., cf., aff.) and hybrid names (`A x B`, owner decision in #290) left blank. Details: `truth_rebuild_290.md`.
+1,257 genomes and species precision rested on 39 calls. `data/validation/post_freeze.meta.tsv` is rebuilt by
+`analysis/gmg_validation/relabel_post_freeze.py` (job `scripts/hpcc/23_post_freeze_truth.sbatch`):
 
-- 1,176 genomes now have a species (52 before); 1,040 of those species are in the clean after index (`species_in_bfd`). The four *Cryptococcus* AD hybrids have none.
-- Lineage above species is unchanged for every genome, so phylum to genus in `223_exclusion.md` and `225_genus.md` are as before;
-  `222_reps_vs_fullreflist.md` does not read the truth table and is unchanged. GmG's calls were not rerun.
+- taxid from PopSeq `fungi_assemblies.csv.gz`, lineage from the clean rebuild's taxdump (md5 14d395f1…, the taxonomy of the indexes
+  scored here) through `scripts/rankedlineage.py`; PopSeq `curated_species` where set (none of these genomes);
+- placeholder names (sp., cf., aff.) and hybrid names (`A x B`, owner decision in #290) have no species;
+- **the 49 genomes of the Indian Biological Data Centre are dropped** (PopSeq `suppressed_assemblies.csv.gz`, owner decision in #303:
+  identical genomes deposited twice under names of different genera, so their labels are not truth). 1,208 genomes remain.
+- `species_in_bfd` / `genus_in_bfd` against the clean after index's own references. Details: `truth_rebuild_290.md`.
 
-| species rank | before (52 with a species) | after (1,176) |
+GmG's calls were not rerun. `222_reps_vs_fullreflist.md` does not read the truth table and is unchanged. The clean indexes still hold
+30 IBDC reference genomes; the reference gate (#303) keeps them out of the next build.
+
+| rank | 2026-12-28: precision, genus-weighted (called) | rebuilt: precision, genus-weighted (called) |
 |---|---|---|
-| calls scored (after index) | 39 | 767 |
-| precision, headline | 1.000 | 0.984 |
-| precision, genus-weighted | 1.000 (8 genera) | 0.904 (79 genera) |
-| precision without *Candidozyma* | 1.000 | 0.973 |
-| #223: calls changed right/wrong by the exclusions | 0 | 0 (one call to no call, one from no call) |
+| family | 0.989, 0.950 (1,127) | 0.992, 0.965 (1,097) |
+| genus | 0.988, 0.924 (1,040) | 0.994, 0.971 (1,013) |
+| species | 1.000, 1.000 (39) | 0.997, 0.993 (749) |
 
-The 12 wrong species calls:
+Without *Candidozyma* (316 genomes): genus 0.991, species 0.995. Most of the genus-weighted gain comes from dropping the IBDC
+genomes, whose names disagreed with their identical copies in the reference (#303); the rest of the change at species is the new
+truth. #223 is still "no detectable effect" at every rank (species: 0 calls changed between right and wrong; one to and one from no call).
 
-| genome | truth (NCBI) | GmG call | truth species in reference | note |
+Remaining wrong calls:
+
+| rank | genome | truth (NCBI) | GmG call | top hit, ANI |
 |---|---|---|---|---|
-| GCA_062009920.1 | *Fusarium solani* | *F. falciforme* | yes | both FSSC |
-| GCA_062034329.1 | *Rhizopus delemar* | *R. arrhizus* | yes | *R. delemar* is often treated as *R. arrhizus* var. *delemar* |
-| GCA_988135515.1 | *Aspergillus austwickii* | *A. flavus* | yes | section *Flavi* |
-| GCA_988135725.1 | *Aspergillus latus* | *A. nidulans* | yes | *A. latus* is an allodiploid hybrid (Steenwyk et al. 2020) |
-| GCA_988135545.1 | *Aspergillus tennesseensis* | *A. sydowii* | yes | section *Nidulantes* |
-| GCA_988135745.1 | *Cladosporium endophyticum* | *Zasmidium cellare* | yes | other genus |
-| GCA_988225255.1 | *Lichtheimia ornata* | *Zychaea mexicana* | yes | other genus |
-| GCA_988135715.1 | *Arachniotus flavoluteus* | *Ophidiomyces ophidiicola* | no | new species, other genus |
-| GCA_988135685.1 | *Arthrographis arxii* | *Eremomyces bilateralis* | no | new species, other genus |
-| GCA_988135465.1 | *Ephemerocybe marculenta* | *Coprinopsis cinerea* | no | new species, other genus |
-| GCA_988135445.1 | *Epicoccum thailandicum* | *Macroventuria anomochaeta* | no | new species, other genus |
-| GCA_988135495.1 | *Gymnascella dankaliensis* | *Coccidioides immitis* | no | new species, other genus |
+| species | GCA_062009920.1 | *Fusarium solani* | *F. falciforme* | GCA_027945395.1, 0.997 (both FSSC) |
+| species | GCA_062034329.1 | *Rhizopus delemar* | *R. arrhizus* | GCA_058380225.1, 0.999 (*R. delemar* is often treated as *R. arrhizus* var. *delemar*) |
+| genus | GCA_061350615.1 | *Alternaria* | *Neoscytalidium* | GCA_900092665.1, 0.990 |
+| genus | GCA_062012681.1 | *Paracoccidioides* | *Aspergillus* | GCA_059737245.1, 0.993 |
+| genus | GCA_061372425.1 | *Cantharellus* | *Macrolepiota* | GCA_027475525.1, 0.962 |
+| genus | GCA_062024683.1 | *Phoma* | *Lizonia* | GCA_009982855.1, 0.947 |
+| genus | GCA_980649455.1 | *Yamadazyma* | *Metschnikowia* | GCA_980651575.1, 0.963 |
+| genus | GCA_987087495.1 | *Barnettozyma* | *Komagataea* | GCA_964187715.1, 0.960 |
 
-Ten of the 12 are GCA_988135xxx or GCA_988225xxx assemblies, including all seven called as a species of another genus; those seven
-are worth a look, since a species call should not cross genera (#303).
-
-The four *Cryptococcus neoformans* x *C. deneoformans* AD hybrids have no species truth: a hybrid name is not a species GmG can call, and
-three of them, called *C. neoformans*, would otherwise count as wrong.
+The two genus calls at ANI ≥ 0.99 to a genome of another genus (*Alternaria* → *Neoscytalidium*, *Paracoccidioides* → *Aspergillus*)
+look like mislabelled or contaminated deposits rather than classifier errors; they are candidates for the same check as #303.

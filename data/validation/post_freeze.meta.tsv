@@ -1041,13 +1041,6 @@ GCA_982319355.1	4926	Ascomycota	Pichiomycetes	Pichiales	Pichiaceae	Pichia	Pichia
 GCA_982374305.1	318605	Basidiomycota	Agaricomycetes	Agaricales	Inocybaceae	Inocybe	Inocybe fraudans	True	True	2026-04-04	Contig	355895	60580411
 GCA_982374845.1	63577	Ascomycota	Sordariomycetes	Hypocreales	Hypocreaceae	Trichoderma	Trichoderma atroviride	True	True	2026-04-04	Contig	3390322	36929794
 GCA_982374855.1	63577	Ascomycota	Sordariomycetes	Hypocreales	Hypocreaceae	Trichoderma	Trichoderma atroviride	True	True	2026-04-04	Contig	3083507	36743021
-GCA_982397245.1	109871	Chytridiomycota	Chytridiomycetes	Rhizophydiales		Batrachochytrium	Batrachochytrium dendrobatidis	True	True	2026-04-10	Contig	129243	6848931
-GCA_982397325.1	162425	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus nidulans	True	True	2026-04-10	Contig	148126	32169607
-GCA_982397335.1	5068	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus tubingensis	True	True	2026-04-10	Contig	551764	34745153
-GCA_982397345.1	162425	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus nidulans	True	True	2026-04-10	Contig	227129	32746967
-GCA_982397375.1	162425	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus nidulans	True	True	2026-04-10	Contig	381200	30265957
-GCA_982397415.1	1835702	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Penicillium	Penicillium arizonense	True	True	2026-04-10	Contig	182174	28831703
-GCA_982397425.1	4909	Ascomycota	Pichiomycetes	Pichiales	Pichiaceae	Pichia	Pichia kudriavzevii	True	True	2026-04-10	Contig	3650	9057256
 GCA_982436665.1	5580	Ascomycota	Dothideomycetes	Dothideales	Saccotheciaceae	Aureobasidium	Aureobasidium pullulans	True	True	2026-06-15	Contig	2401477	29331492
 GCA_982436685.1	245174	Basidiomycota	Wallemiomycetes	Wallemiales	Wallemiaceae	Wallemia	Wallemia ichthyophaga	True	True	2026-06-15	Contig	575800	9727704
 GCA_982436695.1	91943	Ascomycota	Dothideomycetes	Mycosphaerellales	Teratosphaeriaceae	Hortaea	Hortaea werneckii	True	True	2026-06-15	Contig	1194787	27068140
@@ -1104,24 +1097,6 @@ GCA_985809295.1	103449	Microsporidia			Pleistophoridae	Vavraia	Vavraia culicis	T
 GCA_986172045.1	85970	Basidiomycota	Agaricomycetes	Boletales	Rhizopogonaceae	Rhizopogon	Rhizopogon luteolus	True	True	2026-06-27	Chromosome	1279781	35057135
 GCA_986194955.1	3417532	Microsporidia			Nosematidae	Nosema		False	True	2026-07-04	Contig	335970	13720882
 GCA_986199775.1	3417528	Microsporidia			Nosematidae	Vairimorpha		False	True	2026-07-04	Contig	432190	6713675
-GCA_986280935.1	75750	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus sydowii	True	True	2026-07-01	Complete Genome	538	538
-GCA_986280965.1	5061	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus niger	True	True	2026-07-01	Complete Genome	543	543
-GCA_986281005.1	5061	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus niger	True	True	2026-07-01	Complete Genome	543	543
-GCA_986281045.1	182096	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus chevalieri	True	True	2026-07-01	Complete Genome	500	500
-GCA_986281055.1	182096	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus chevalieri	True	True	2026-07-01	Complete Genome	500	500
-GCA_986281105.1	5059	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus flavus	True	True	2026-07-01	Complete Genome	560	560
-GCA_986281295.1	75750	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus sydowii	True	True	2026-07-05	Complete Genome	501	501
-GCA_986281305.1	5059	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus flavus	True	True	2026-07-05	Complete Genome	560	560
-GCA_986281435.1	75750	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus sydowii	True	True	2026-07-05	Complete Genome	490	490
-GCA_986281585.1	75750	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus sydowii	True	True	2026-07-06	Complete Genome	511	511
-GCA_986281605.1	5059	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus flavus	True	True	2026-07-06	Complete Genome	563	563
-GCA_986281635.1	75750	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus sydowii	True	True	2026-07-06	Complete Genome	506	506
-GCA_986281655.1	5059	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus flavus	True	True	2026-07-06	Complete Genome	583	583
-GCA_986281665.1	5059	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus flavus	True	True	2026-07-06	Complete Genome	573	573
-GCA_986281675.1	746128	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus fumigatus	True	True	2026-07-06	Complete Genome	564	564
-GCA_986281685.1	33178	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus terreus	True	True	2026-07-06	Complete Genome	347	347
-GCA_986341945.1	5059	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus flavus	True	True	2026-07-02	Complete Genome	563	563
-GCA_986341985.1	75750	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus sydowii	True	True	2026-07-02	Complete Genome	522	522
 GCA_986392205.1	186922	Glomeromycota	Glomeromycetes	Glomerales	Glomeraceae		Glomus arbuscular mycorrhizal symbiont of Voyria aurantiaca	False	False	2026-09-04	Contig	84028	3027534
 GCA_986392275.1	210103	Ascomycota	Sordariomycetes	Diaporthales	Cryphonectriaceae	Cryphonectria		False	True	2026-09-09	Contig	250350	7221264
 GCA_986392515.1	1539891	Glomeromycota	Glomeromycetes	Diversisporales	Diversisporaceae	Diversispora	Diversispora insculpta	False	True	2026-09-05	Contig	4260495	4269214
@@ -1214,33 +1189,9 @@ GCA_987563255.1	264965	Basidiomycota	Agaricomycetes	Agaricales	Agaricaceae	Agari
 GCA_987566535.1	264965	Basidiomycota	Agaricomycetes	Agaricales	Agaricaceae	Agaricus	Agaricus langei	False	True	2026-09-02	Chromosome	578897	38549964
 GCA_987566605.1	557305	Basidiomycota	Agaricomycetes	Agaricales	Hygrophoraceae	Hygrocybe	Hygrocybe citrinovirens	False	True	2026-09-09	Scaffold	495000	44413850
 GCA_987567215.1	557305	Basidiomycota	Agaricomycetes	Agaricales	Hygrophoraceae	Hygrocybe	Hygrocybe citrinovirens	False	True	2026-09-09	Chromosome	684565	42978895
-GCA_988135445.1	2010948	Ascomycota	Dothideomycetes	Pleosporales	Didymellaceae	Epicoccum	Epicoccum thailandicum	False	True	2026-09-09	Contig	254997	32330858
-GCA_988135455.1	5068	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus tubingensis	True	True	2026-09-09	Contig	522013	34724016
-GCA_988135465.1	915347	Basidiomycota	Agaricomycetes	Agaricales	Psathyrellaceae	Ephemerocybe	Ephemerocybe marculenta	False	True	2026-09-09	Contig	258654	38459565
-GCA_988135475.1	563466	Ascomycota	Sordariomycetes	Microascales	Microascaceae	Scedosporium	Scedosporium apiospermum	True	True	2026-09-09	Contig	121155	43987964
-GCA_988135485.1	33178	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus terreus	True	True	2026-09-09	Contig	548355	29988775
-GCA_988135495.1	166389	Ascomycota	Eurotiomycetes	Onygenales	Gymnoascaceae	Gymnascella	Gymnascella dankaliensis	False	False	2026-09-09	Contig	92845	25146001
-GCA_988135515.1	2059439	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus austwickii	True	True	2026-09-09	Contig	263306	37077306
-GCA_988135525.1	41984	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus tamarii	True	True	2026-09-09	Contig	339409	38861521
-GCA_988135545.1	1220210	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus tennesseensis	True	True	2026-09-09	Contig	479483	35052453
-GCA_988135585.1	162425	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus nidulans	True	True	2026-09-09	Contig	323470	30240882
-GCA_988135605.1	36022	Ascomycota	Saccharomycetes	Phaffomycetales	Wickerhamomycetaceae	Petasospora	Petasospora fabianii	True	True	2026-09-09	Contig	211058	12317238
-GCA_988135615.1	82519	Basidiomycota	Tremellomycetes	Trichosporonales	Trichosporonaceae	Apiotrichum	Apiotrichum loubieri	True	True	2026-09-09	Contig	345320	31357899
-GCA_988135625.1	1173306	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus montevidensis	True	True	2026-09-09	Contig	180269	25731952
-GCA_988135635.1	41735	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus quadrilineatus	True	True	2026-09-09	Contig	190017	32760733
-GCA_988135685.1	1537659	Ascomycota	Dothideomycetes	Eremomycetales	Eremomycetaceae	Arthrographis	Arthrographis arxii	False	False	2026-09-09	Contig	365335	24129826
-GCA_988135695.1	41743	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus egyptiacus	True	True	2026-09-09	Contig	108829	28210692
-GCA_988135715.1	1636503	Ascomycota	Eurotiomycetes	Onygenales	Gymnoascaceae	Arachniotus	Arachniotus flavoluteus	False	False	2026-09-09	Contig	261857	25606398
-GCA_988135725.1	41734	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus latus	True	True	2026-09-09	Contig	208172	30297492
-GCA_988135735.1	446515	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Penicillium	Penicillium georgiense	False	True	2026-09-09	Contig	180672	28829698
-GCA_988135745.1	2259870	Ascomycota	Dothideomycetes	Cladosporiales	Cladosporiaceae	Cladosporium	Cladosporium endophyticum	True	True	2026-09-09	Contig	264885	24868200
-GCA_988135765.1	746128	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus fumigatus	True	True	2026-09-09	Contig	182353	28345700
 GCA_988137515.1	1036253	Ascomycota	Sordariomycetes	Sordariales	Chaetomiaceae	Chaetomium	Chaetomium subaffine	False	True	2026-09-09	Contig	863965	34694665
 GCA_988143485.1	118794	Basidiomycota	Agaricomycetes	Russulales	Russulaceae	Lactarius	Lactarius fulvissimus	False	True	2026-09-09	Scaffold	807081	57352538
 GCA_988143915.1	118794	Basidiomycota	Agaricomycetes	Russulales	Russulaceae	Lactarius	Lactarius fulvissimus	False	True	2026-09-02	Chromosome	728436	59264247
-GCA_988205085.1	746128	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus fumigatus	True	True	2026-09-09	Contig	256687	30704459
-GCA_988225255.1	688661	Mucoromycota	Mucoromycetes	Mucorales	Lichtheimiaceae	Lichtheimia	Lichtheimia ornata	True	True	2026-09-09	Contig	148168	32844234
-GCA_988225395.1	561152	Ascomycota	Sordariomycetes	Microascales	Microascaceae	Scopulariopsis	Scopulariopsis brevicaulis	True	True	2026-09-09	Contig	166258	31775564
 GCA_988264965.1	230822	Basidiomycota	Agaricomycetes	Agaricales	Psathyrellaceae	Psathyrella	Psathyrella piluliformis	False	True	2026-09-12	Scaffold	1316211	40531858
 GCA_988264995.1	304823	Basidiomycota	Agaricomycetes	Agaricales	Cortinariaceae	Cortinarius	Cortinarius hemitrichus	False	True	2026-09-14	Chromosome	464332	94097817
 GCA_988265045.1	304823	Basidiomycota	Agaricomycetes	Agaricales	Cortinariaceae	Cortinarius	Cortinarius hemitrichus	False	True	2026-09-12	Scaffold	437836	92777977

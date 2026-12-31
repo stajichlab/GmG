@@ -4,9 +4,9 @@ Largest genus: *Candidozyma* (316 genomes). Headline = all calls made; genus-wei
 
 | rank | headline precision | called | genus-weighted precision | genera | without largest genus |
 |---|---|---|---|---|---|
-| phylum | 1.000 | 1173 | 1.000 | 161 | 1.000 |
-| class | 0.999 | 1157 | 0.994 | 158 | 0.999 |
-| order | 0.994 | 1156 | 0.979 | 157 | 0.992 |
-| family | 0.989 | 1127 | 0.950 | 152 | 0.985 |
-| genus | 0.988 | 1040 | 0.924 | 133 | 0.982 |
-| species | 0.984 | 767 | 0.904 | 79 | 0.973 |
+| phylum | 1.000 | 1143 | 1.000 | 153 | 1.000 |
+| class | 0.999 | 1127 | 0.993 | 150 | 0.999 |
+| order | 0.995 | 1126 | 0.980 | 149 | 0.993 |
+| family | 0.992 | 1097 | 0.965 | 144 | 0.988 |
+| genus | 0.994 | 1013 | 0.971 | 124 | 0.991 |
+| species | 0.997 | 749 | 0.993 | 71 | 0.995 |

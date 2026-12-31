@@ -84,3 +84,15 @@ def test_relabel_end_to_end(tmp_path):
     assert "not in PopSeq, old taxid kept | 1" in text and "taxid changed | 1" in text
     assert "| GCA_900000008.1 | curated species | Fakeus alphus | Fakeus betus |" in text
     assert "'genomes': 6" in r.stdout
+
+
+def test_relabel_drops_suppressed(tmp_path):
+    sys.path.insert(0, str(ROOT / "analysis" / "gmg_validation"))
+    import relabel_post_freeze as rp
+    old = [dict(zip(COLS, ["GCA_900000001.1", "900001", *LIN, "", "False", "True", "r", "l", "1", "2"])),
+           dict(zip(COLS, ["GCA_900000002.1", "900001", *LIN, "", "False", "True", "r", "l", "1", "2"]))]
+    lin = {"900001": {"species": "Fakeus alphus", "genus": "Fakeus", "family": "Fakeaceae", "order": "Fakeales",
+                      "cls": "Fakeomycetes", "phylum": "Fakeomycota"}}
+    rows, st, ch = rp.relabel(old, {}, lin, {}, set(), set(), {"GCA_900000002.1"})
+    assert [r["id"] for r in rows] == ["GCA_900000001.1"]
+    assert st["dropped: suppressed by PopSeq"] == 1 and st["genomes, before"] == 2

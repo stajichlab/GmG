@@ -1,27 +1,76 @@
 # Post-freeze truth table rebuilt (#290)
 
 - old table: `data/validation/post_freeze.meta.tsv` (as of 2026-10-28)
-- PopSeq assemblies: `PopSeq e6a0c80 catalog/kingdom/fungi_assemblies.csv.gz`
+- PopSeq assemblies: `PopSeq catalog/kingdom/fungi_assemblies.csv.gz`
 - taxdump: `bench/K3_validation_222_223/clean/tax (new_taxdump md5 14d395f15d06a042ee4e293199573ff3)`
-- curated species: `PopSeq e6a0c80 catalog/labels/assembly_labels.csv.gz`
+- curated species: `PopSeq catalog/labels/assembly_labels.csv.gz`
+- suppressed: `PopSeq catalog/labels/suppressed_assemblies.csv.gz`
 
 | count | value |
 |---|---|
-| genomes | 1257 |
-| species filled | 1124 |
-| species named, after | 1176 |
+| dropped: suppressed by PopSeq | 49 |
+| genomes | 1208 |
+| genomes, before | 1257 |
+| species filled | 1075 |
+| species named, after | 1127 |
 | species named, before | 52 |
-| species_in_bfd False -> True (against the clean after index's references) | 1040 |
-| taxdump: cls from tax_name | 649 |
-| taxdump: family from tax_name | 12109 |
-| taxdump: genus from tax_name | 147533 |
-| taxdump: order from tax_name | 2210 |
-| taxdump: phylum from tax_name | 343 |
-| taxdump: placeholder and hybrid species blanked | 1583363 |
-| taxdump: species from tax_name | 2841252 |
+| species_in_bfd False -> True | 997 |
 
-The reference metadata for `species_in_bfd` / `genus_in_bfd` is the clean after index's own (`meta_after.tsv.fungi`, the index the
-runs were scored on, same taxonomy). With the repo's `data/external/bfd_meta.tsv` (regenerated 2026-11-18, #212) 22 genomes in 19
-genera would move to `genus_in_bfd True` although the clean index has no genome of those genera.
+## taxid, curated-species and suppression changes
 
-Hybrid names (`A x B`) count as no species, like placeholders (owner decision in #290): the four *Cryptococcus neoformans* x *C. deneoformans* genomes have no species truth.
+| genome | what | old | new |
+|---|---|---|---|
+| GCA_982397245.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_982397325.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_982397335.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_982397345.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_982397375.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_982397415.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_982397425.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_986280935.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_986280965.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_986281005.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_986281045.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_986281055.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_986281105.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_986281295.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_986281305.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_986281435.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_986281585.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_986281605.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_986281635.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_986281655.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_986281665.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_986281675.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_986281685.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_986341945.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_986341985.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135445.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135455.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135465.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135475.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135485.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135495.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135515.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135525.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135545.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135585.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135605.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135615.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135625.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135635.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135685.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135695.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135715.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135725.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135735.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135745.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988135765.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988205085.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988225255.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_988225395.1 | dropped (PopSeq suppressed) | — |  |
+
+Placeholder and hybrid names have no species. Suppressed genomes come from PopSeq `catalog/labels/suppressed_assemblies.csv.gz`
+(stajichlab/PopSeq#70; the PopSeq branch of 2026-12-31, rules in `suppressed_sources.csv`). The reference metadata for
+`species_in_bfd` / `genus_in_bfd` is the clean after index's own (`meta_after.tsv.fungi`, the index the runs were scored on, same
+taxonomy); with the repo's newer `data/external/bfd_meta.tsv` 22 genomes in 19 genera would wrongly move to `genus_in_bfd True`.
