@@ -113,6 +113,47 @@ pub struct ComplexCall {
 /// How far below the best in-complex hit (ANI) the search for a hit of another complex goes.
 pub const COMPLEX_MARGIN_WINDOW: f64 = 0.1;
 
+/// Species of one complex are close to call from a genome sketch even where the complex does not collapse: *Fusarium
+/// solani* and *F. falciforme* (FSSC), *Rhizopus delemar* and *R. arrhizus* (RAC). The species named is `flagged` when the
+/// best hit of another species of the same complex is within this ANI of the top hit (issue #290; flag
+/// `species_close_in_complex`, the call is not changed). **Provisional:** 0.01 is the value of
+/// `complexes::COMPLEX_MIN_MARGIN`, not yet chosen from data; `bench/F290_species_close/` measures the gap by whether the
+/// species call was right.
+pub const SPECIES_CLOSE_MARGIN: f64 = 0.01;
+
+/// The nearest other species of the complex of the species vote (`qc.species_close`, issue #290).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SpeciesClose {
+    /// the species the near-best hits vote for
+    pub species: String,
+    /// code of its complex
+    pub code: String,
+    /// the best hit of another species of that complex: species, genome (index into `RefIndex::genomes`) and ANI. None
+    /// when no such hit lies within `COMPLEX_MARGIN_WINDOW` of the top hit. Hits with a provisional species name, or a
+    /// species that is not in the table, are not counted: their complex is unknown.
+    pub other: Option<SpeciesCloseHit>,
+    /// `gap <= SPECIES_CLOSE_MARGIN`
+    pub close: bool,
+    /// the species is called (`Guess::calls[5]`); false when the complex replaces it (FOSC) or a threshold withheld it
+    pub species_called: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct SpeciesCloseHit {
+    pub species: String,
+    pub genome: u32,
+    pub ani: f64,
+    /// ANI of the top hit minus `ani` (0 when the top hit itself is of the other species)
+    pub gap: f64,
+}
+
+impl SpeciesClose {
+    /// The flag `species_close_in_complex`: a species is called and another species of its complex is as close.
+    pub fn flagged(&self) -> bool {
+        self.close && self.species_called
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Guess {
     pub query_hashes: usize,
@@ -126,6 +167,9 @@ pub struct Guess {
     /// `tentative_genus_min_ani` all hold
     pub tentative_genus: Option<Tentative>,
     pub species_complex: Option<ComplexCall>,
+    /// the nearest other species of the complex of the species vote; set when a table is loaded, the genus or the
+    /// species is called and the species vote is in a complex
+    pub species_close: Option<SpeciesClose>,
     /// a provisional species name (`sp.`, `cf.`, `aff.`, `nr.`, `spp.`) of a near-best hit, set only when that name is why the
     /// species vote is empty (#241); `withheld` then says so (code `placeholder_species`, #280)
     pub placeholder_species: Option<String>,
@@ -283,6 +327,48 @@ fn complex_call(
     }
 }
 
+/// The best hit of another species of the complex of `sp` (entry `e`), and whether it is within `SPECIES_CLOSE_MARGIN`
+/// of the top hit. The same walk as `complex_call`, within one complex across species instead of across complexes.
+fn species_close(
+    index: &RefIndex,
+    qlen: usize,
+    hits: &[Hit],
+    table: &crate::complexes::ComplexTable,
+    e: &crate::complexes::ComplexEntry,
+    sp: &str,
+    species_called: bool,
+) -> SpeciesClose {
+    let ani_of = |h: &Hit| (h.shared as f64 / qlen.max(1) as f64).powf(1.0 / index.ksize as f64);
+    let top_ani = hits.first().map_or(0.0, ani_of);
+    // hits are sorted by shared hashes, so by ANI: the first hit of another species of the complex is its best
+    let other = hits
+        .iter()
+        .map(|h| (h, ani_of(h)))
+        .take_while(|&(_, a)| a >= top_ani - COMPLEX_MARGIN_WINDOW)
+        .find_map(|(h, a)| {
+            let name = &index.genomes[h.genome as usize].lineage[5];
+            if name.is_empty() || name == sp || is_placeholder_species(name) {
+                return None;
+            }
+            let c = crate::complexes::lookup(table, name)?;
+            (c.code == e.code).then(|| SpeciesCloseHit {
+                species: name.clone(),
+                genome: h.genome,
+                ani: a,
+                gap: (top_ani - a).max(0.0),
+            })
+        });
+    SpeciesClose {
+        species: sp.to_string(),
+        code: e.code.clone(),
+        close: other
+            .as_ref()
+            .is_some_and(|o| o.gap <= SPECIES_CLOSE_MARGIN),
+        other,
+        species_called,
+    }
+}
+
 pub fn guess_from_hits(index: &RefIndex, qlen: usize, hits: &[Hit], th: &Thresholds) -> Guess {
     let empty_votes = || {
         RANKS
@@ -303,6 +389,7 @@ pub fn guess_from_hits(index: &RefIndex, qlen: usize, hits: &[Hit], th: &Thresho
             hits: vec![],
             tentative_genus: None,
             species_complex: None,
+            species_close: None,
             placeholder_species: None,
         };
     };
@@ -408,6 +495,25 @@ pub fn guess_from_hits(index: &RefIndex, qlen: usize, hits: &[Hit], th: &Thresho
     if species_complex.as_ref().is_some_and(|c| c.collapsed) {
         calls[5] = None;
     }
+    // another species of the same complex as close as the top hit (#290): flag only. Computed after the collapse, so a
+    // collapsed complex reports the numbers with `species_called` false.
+    let species_close = votes[5]
+        .taxon
+        .as_ref()
+        .filter(|_| calls[4].is_some() || calls[5].is_some())
+        .and_then(|sp| {
+            let table = th.species_complexes.as_deref()?;
+            let e = crate::complexes::lookup(table, sp)?;
+            Some(species_close(
+                index,
+                qlen,
+                hits,
+                table,
+                e,
+                sp,
+                calls[5].is_some(),
+            ))
+        });
     // the species vote is empty because a near-best hit has a provisional species name (#241, #280)
     let placeholder_species = if votes[5].taxon.is_none() {
         voters.iter().find_map(|h| {
@@ -424,6 +530,7 @@ pub fn guess_from_hits(index: &RefIndex, qlen: usize, hits: &[Hit], th: &Thresho
         calls,
         tentative_genus,
         species_complex,
+        species_close,
         placeholder_species,
         hits: hits
             .iter()
@@ -548,6 +655,119 @@ mod tests {
         // another complex below the window (ANI 0.5^(1/21) = 0.967 > 1.0 - 0.1, so inside it; 0.05 -> 0.867, outside)
         let g = run(("Fusarium commune", 0..50));
         assert!(g.species_complex.as_ref().unwrap().margin.is_none());
+    }
+
+    #[test]
+    fn another_species_of_the_complex_as_close_as_the_top_hit_is_flagged() {
+        // issue #290: F. solani / F. falciforme (FSSC) and R. delemar / R. arrhizus (RAC) are close; the call stays
+        let table = std::sync::Arc::new(crate::complexes::parse(
+            "species,complex,complex_code,parent_code,collapse\n\
+             Fusarium solani,Neocosmospora (formerly Fusarium solani species complex),FSSC,,0\n\
+             Fusarium falciforme,Neocosmospora (formerly Fusarium solani species complex),FSSC,,0\n\
+             Fusarium oxysporum,Fusarium oxysporum species complex (FOSC),FOSC,,1\n\
+             Fusarium nirenbergiae,Fusarium oxysporum species complex (FOSC),FOSC,,1\n",
+        ));
+        let th = Thresholds {
+            min_shared: [1; 6],
+            species_complexes: Some(table),
+            ..Default::default()
+        };
+        let q: Vec<u64> = (0..1000).collect();
+        let run = |top: &str, other: (&str, &str, std::ops::Range<u64>), th: &Thresholds| {
+            let mut b = IndexBuilder::new(21, 1, 42);
+            let genus = top.split(' ').next().unwrap();
+            b.add(m("t1", genus, top), (0..1000).collect());
+            b.add(m("x1", other.0, other.1), other.2.collect());
+            guess(&b.build(4), &q, &|_| false, th)
+        };
+        let ani = |shared: f64| (shared / 1000.0).powf(1.0 / 21.0);
+        // F. falciforme 0.0055 below the F. solani hit (containment 0.89 -> ANI 0.9945): flagged, the species call stays.
+        // (At 0.9 of the top hit's shared hashes or more it would also vote, `Thresholds::margin`.)
+        let g = run(
+            "Fusarium solani",
+            ("Fusarium", "Fusarium falciforme", 0..890),
+            &th,
+        );
+        assert_eq!(g.calls[5].as_deref(), Some("Fusarium solani"));
+        let c = g.species_close.as_ref().expect("species_close");
+        assert!(c.close && c.species_called && c.flagged());
+        assert_eq!(
+            (c.species.as_str(), c.code.as_str()),
+            ("Fusarium solani", "FSSC")
+        );
+        let o = c.other.as_ref().unwrap();
+        assert_eq!((o.species.as_str(), o.genome), ("Fusarium falciforme", 1));
+        assert!((o.ani - ani(890.0)).abs() < 1e-9 && (o.gap - (1.0 - ani(890.0))).abs() < 1e-9);
+        assert!(o.gap <= SPECIES_CLOSE_MARGIN);
+        // F. falciforme 0.017 below (containment 0.7 -> ANI 0.983): reported, not flagged
+        let g = run(
+            "Fusarium solani",
+            ("Fusarium", "Fusarium falciforme", 0..700),
+            &th,
+        );
+        let c = g.species_close.as_ref().expect("species_close");
+        assert!(!c.close && !c.flagged() && c.other.as_ref().unwrap().gap > SPECIES_CLOSE_MARGIN);
+        assert_eq!(g.calls[5].as_deref(), Some("Fusarium solani"));
+        // below the window (containment 0.05 -> ANI 0.867): no other species
+        let g = run(
+            "Fusarium solani",
+            ("Fusarium", "Fusarium falciforme", 0..50),
+            &th,
+        );
+        let c = g.species_close.as_ref().expect("species_close");
+        assert!(c.other.is_none() && !c.flagged());
+        // a close genome of another complex, of a provisional name, of a species missing from the table, or of the
+        // same species is not another species of the complex
+        for name in [
+            "Fusarium oxysporum",
+            "Fusarium sp. Z",
+            "Fusarium unlisted",
+            "Fusarium solani",
+        ] {
+            let g = run("Fusarium solani", ("Fusarium", name, 0..890), &th);
+            let c = g.species_close.as_ref().expect("species_close");
+            assert!(c.other.is_none() && !c.flagged(), "{name}");
+        }
+        // a species that is in no complex is never flagged, however close its neighbour
+        let g = run(
+            "Aspergillus fumigatus",
+            ("Aspergillus", "Aspergillus fischeri", 0..890),
+            &th,
+        );
+        assert_eq!(g.calls[5].as_deref(), Some("Aspergillus fumigatus"));
+        assert!(g.species_close.is_none());
+        // a collapsing complex: the species is not called, so no flag; the numbers are still reported
+        let g = run(
+            "Fusarium oxysporum",
+            ("Fusarium", "Fusarium nirenbergiae", 0..890),
+            &th,
+        );
+        assert!(g.calls[5].is_none());
+        let c = g.species_close.as_ref().expect("species_close");
+        assert!(c.close && !c.species_called && !c.flagged());
+        // a hit that also votes (containment 0.95) and is outvoted: the species is called and flagged, gap 0.0024
+        let lenient = Thresholds {
+            min_consistency: [0.5; 6],
+            ..th.clone()
+        };
+        let g = run(
+            "Fusarium solani",
+            ("Fusarium", "Fusarium falciforme", 0..950),
+            &lenient,
+        );
+        assert_eq!(g.calls[5].as_deref(), Some("Fusarium solani"));
+        assert!(g.species_close.as_ref().is_some_and(|c| c.flagged()));
+        // without a table nothing is reported
+        let plain = Thresholds {
+            min_shared: [1; 6],
+            ..Default::default()
+        };
+        let g = run(
+            "Fusarium solani",
+            ("Fusarium", "Fusarium falciforme", 0..890),
+            &plain,
+        );
+        assert!(g.species_close.is_none());
     }
 
     #[test]

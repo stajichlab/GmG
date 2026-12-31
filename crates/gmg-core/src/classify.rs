@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 
 /// Bump when a column of results.tsv / hits.tsv or a key of results.jsonl / run.json changes meaning.
-pub const SCHEMA_VERSION: u32 = 11; // 11: species-complex table from PopSeq; guess.species_complex gains code, resolved, margin, other_species; qc.complex_mixture and flag complex_mixture_suspected; complex floor 0.97 (#294). 10: species_complex (record guess.species_complex and TSV column; FOSC species calls withheld as species_complex). 9: routing_hint in the record (results.jsonl, Python, wasm; the TSV columns are unchanged). 8: explained_fraction, second_taxon, second_explained_fraction columns, mixture_suspected flag. 7: coverage_est column (reads). 6: taxid_<rank> columns, top_hit_label. 5: withheld column. 4: expected, expected_match columns (sample sheet). 2: tentative_genus column; balanced default thresholds. 3: error_code column, plain error messages
+pub const SCHEMA_VERSION: u32 = 12; // 12: qc.species_close and flag species_close_in_complex (#290). 11: species-complex table from PopSeq; guess.species_complex gains code, resolved, margin, other_species; qc.complex_mixture and flag complex_mixture_suspected; complex floor 0.97 (#294). 10: species_complex (record guess.species_complex and TSV column; FOSC species calls withheld as species_complex). 9: routing_hint in the record (results.jsonl, Python, wasm; the TSV columns are unchanged). 8: explained_fraction, second_taxon, second_explained_fraction columns, mixture_suspected flag. 7: coverage_est column (reads). 6: taxid_<rank> columns, top_hit_label. 5: withheld column. 4: expected, expected_match columns (sample sheet). 2: tentative_genus column; balanced default thresholds. 3: error_code column, plain error messages
 
 /// Species ANI cutoff for read sets (#32): repeated sequencing errors lower the containment ANI of a read set, so the
 /// assembly cutoff (0.9938) leaves 8-15% of correct species unnamed. With *C. immitis* left out of the reference its reads
@@ -212,6 +212,10 @@ pub fn classify(
     if complex_mixture.as_ref().is_some_and(|m| m.suspected) {
         flags.push("complex_mixture_suspected");
     }
+    // another species of the same complex is as close as the top hit (#290); the species call stays
+    if g.species_close.as_ref().is_some_and(|c| c.flagged()) {
+        flags.push("species_close_in_complex");
+    }
     // reads are left out: sequencing errors lower their ANI without the genome being distant
     if !reads && g.calls[0].is_some() && g.top.as_ref().is_some_and(|t| t.ani < WEAK_PHYLUM_ANI) {
         flags.push("weak_phylum");
@@ -261,6 +265,9 @@ pub fn classify(
     if let Some(m) = &complex_mixture {
         qc["complex_mixture"] = m.to_json();
     }
+    if let Some(c) = &g.species_close {
+        qc["species_close"] = species_close_json(ix, c);
+    }
     qc["phylum_split"] = json!(split
         .iter()
         .take(3)
@@ -274,6 +281,19 @@ pub fn classify(
     let mut rec = rec;
     rec["routing_hint"] = routing_hint(&rec);
     Ok((rec, hashes))
+}
+
+/// `qc.species_close` (#290): the best hit of another species of the complex of the species vote. `flagged` is the flag
+/// `species_close_in_complex`: `close` (the ANI gap is at most `SPECIES_CLOSE_MARGIN`) and `species_called`.
+pub fn species_close_json(ix: &RefIndex, c: &crate::SpeciesClose) -> Value {
+    let r4 = |x: f64| (x * 10_000.0).round() / 10_000.0;
+    let o = c.other.as_ref();
+    json!({"species": c.species, "code": c.code,
+           "other_species": o.map(|o| o.species.as_str()),
+           "other_genome": o.map(|o| ix.genomes[o.genome as usize].id.as_str()),
+           "other_ani": o.map(|o| r4(o.ani)), "ani_gap": o.map(|o| r4(o.gap)),
+           "margin": crate::SPECIES_CLOSE_MARGIN,
+           "close": c.close, "species_called": c.species_called, "flagged": c.flagged()})
 }
 
 /// Outcome of the mixture scan (`qc.mixture`).
