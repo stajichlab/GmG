@@ -73,3 +73,12 @@ def test_select_post_freeze_end_to_end(tmp_path):
     assert m.loc["900004", "species"] == "" and m.loc["900004", "genus"] == "Fakeus"
     assert m.loc["900004", "species_in_bfd"] == "False" and m.loc["900004", "genus_in_bfd"] == "True"
     assert m.loc["900005", "species"] == "" and m.loc["900005", "species_in_bfd"] == "False"
+
+
+def test_placeholder_and_hybrid_names():
+    for name in ["Fakeus sp. ABC12", "Fakeus cf. alphus", "Fakeus aff. betus",
+                 "Cryptococcus neoformans x Cryptococcus deneoformans", "Fusarium meridionale x Fusarium asiaticum",
+                 "Saccharomyces cerevisiae \u00d7 Saccharomyces kudriavzevii"]:
+        assert rl.is_placeholder(name), name
+    for name in ["Fakeus alphus", "Saccharomyces pastorianus", "Xylaria x-ray", "Fakeus"]:
+        assert not rl.is_placeholder(name), name
