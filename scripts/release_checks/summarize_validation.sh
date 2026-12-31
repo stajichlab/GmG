@@ -7,6 +7,7 @@
 #   BEFORE   label of the before index run (default clean-before), AFTER the after index run (default clean-after)
 #   REL      release folder with meta_reps.tsv (default $GR/release/2026.10.5)
 #   OUT      output folder (default $WORK/summaries)
+#   TRUTH    post-freeze truth table (default data/validation/post_freeze.meta.tsv)
 # Needs pandas and numpy: set PY to a python that has them (default python3).
 set -euo pipefail
 source "$(dirname "$0")/../hpcc/env.sh" 2>/dev/null || true
@@ -16,7 +17,7 @@ BEFORE=${BEFORE:-clean-before}; AFTER=${AFTER:-clean-after}
 REL=${REL:-$GR/release/2026.10.5}
 OUT=${OUT:-$WORK/summaries}
 PY=${PY:-python3}
-TRUTH=$REPO/data/validation/post_freeze.meta.tsv
+TRUTH=${TRUTH:-$REPO/data/validation/post_freeze.meta.tsv}
 S=$REPO/scripts/release_checks/validation_summaries.py
 mkdir -p "$OUT"
 
