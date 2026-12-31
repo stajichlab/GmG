@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rebuild the lineage columns of a post-freeze truth table for the same genomes (issue #290).
 
-usage: relabel_post_freeze.py OLD_META.tsv POPSEQ_ASSEMBLIES.csv.gz TAXDUMP_DIR BFD_META.tsv OUT_META.tsv
+usage: relabel_post_freeze.py OLD_META.tsv POPSEQ_ASSEMBLIES.csv.gz TAXDUMP_DIR REF_META.tsv OUT_META.tsv
                               [--curated ASSEMBLY_LABELS.csv.gz] [--report OUT.md]
 
 The genome set and the columns release, level, n50 and total_len are kept from OLD_META (the selection of
@@ -12,7 +12,8 @@ select_post_freeze.py). Everything else is rebuilt:
     species-rank taxids their species (#221) and blanks placeholder names (sp., cf., aff., nr.);
   - species from PopSeq's `curated_species` (`catalog/labels/assembly_labels.csv.gz`) where there is one, as spec 009
     says consumers should; the genus then follows the curated name's first word;
-  - species_in_bfd / genus_in_bfd against BFD_META (columns 7 and 8 are genus and species), as select_post_freeze.py does.
+  - species_in_bfd / genus_in_bfd against REF_META (columns 7 and 8 are genus and species), as select_post_freeze.py does with
+    bfd_meta.tsv. To rescore runs, give the metadata of the index they were run on, so the flags match its references.
 
 A table select_post_freeze.py wrote before #247 has no species for species-rank taxids; this rebuilds it without the
 inputs of the original selection (fungi_all.tsv), which are not needed because the genome set does not change.
