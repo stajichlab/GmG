@@ -7,6 +7,8 @@
 #   BEFORE   label of the before index run (default clean-before), AFTER the after index run (default clean-after)
 #   REL      release folder with meta_reps.tsv (default $GR/release/2026.10.5)
 #   OUT      output folder (default $WORK/summaries)
+#   TRUTH    post-freeze truth table (default data/validation/post_freeze.meta.tsv)
+#   COMPLEXES  PopSeq species_complexes.csv: a species call of the same complex as the truth counts as right (#290); optional
 # Needs pandas and numpy: set PY to a python that has them (default python3).
 set -euo pipefail
 source "$(dirname "$0")/../hpcc/env.sh" 2>/dev/null || true
@@ -16,8 +18,9 @@ BEFORE=${BEFORE:-clean-before}; AFTER=${AFTER:-clean-after}
 REL=${REL:-$GR/release/2026.10.5}
 OUT=${OUT:-$WORK/summaries}
 PY=${PY:-python3}
-TRUTH=$REPO/data/validation/post_freeze.meta.tsv
+TRUTH=${TRUTH:-$REPO/data/validation/post_freeze.meta.tsv}
 S=$REPO/scripts/release_checks/validation_summaries.py
+CX=(); [ -n "${COMPLEXES:-}" ] && CX=(--complexes "$COMPLEXES")
 mkdir -p "$OUT"
 
 for lab in "$BEFORE" "$AFTER"; do
@@ -37,5 +40,5 @@ awk '{print $1"\t29"}' "$OUT/other29.txt" >> "$OUT/groups.tsv"
 $PY "$S" reps-baseline --reps-ids "$WORK/reps_ids.txt" --decoys "$REPO/data/decoys/decoys.tsv" --meta-reps "$REL/meta_reps.tsv" \
   --reps-bench "$WORK/bench/reps" --baseline-bench "$WORK/bench/fullreflist" "$OUT/222_reps_vs_fullreflist.md"
 $PY "$S" exclusion --before "$OUT/postfreeze_$BEFORE.results.tsv" --after "$OUT/postfreeze_$AFTER.results.tsv" --truth "$TRUTH" \
-  --excluded "$REPO/reports/label_audit/reference_exclusions.txt" --groups "$OUT/groups.tsv" "$OUT/223_exclusion.md"
-$PY "$S" genus --results "$OUT/postfreeze_$AFTER.results.tsv" --truth "$TRUTH" "$OUT/225_genus.md"
+  --excluded "$REPO/reports/label_audit/reference_exclusions.txt" --groups "$OUT/groups.tsv" "${CX[@]}" "$OUT/223_exclusion.md"
+$PY "$S" genus --results "$OUT/postfreeze_$AFTER.results.tsv" --truth "$TRUTH" "${CX[@]}" "$OUT/225_genus.md"

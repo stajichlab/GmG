@@ -17,7 +17,10 @@ exclusion (#223)      Post-freeze calls with and without the reference exclusion
 genus (#225)          Post-freeze precision per rank: all genomes (headline), each true genus weighted once (mean over genera
                       with at least one call), and without the largest genus.
 
-Calls and truth are compared as names. An empty call is no call.
+Calls and truth are compared as names. An empty call is no call. With --complexes (PopSeq
+catalog/labels/species_complexes.csv), a species call that differs from the truth but names a species of the same complex
+(e.g. Fusarium falciforme for F. solani, Rhizopus arrhizus for R. delemar) is right at complex level: counted as right,
+not as an error, and reported on its own line (owner decision in #290; GmG flags such calls species_close_in_complex).
 """
 import argparse
 import csv
@@ -55,6 +58,22 @@ def read_results(path):
     for r in csv.DictReader(open(path), delimiter="\t"):
         out[r["query_id"]] = {"calls": {rk: r.get(f"call_{rk}", "") for rk in RANKS}, "top_hit": r.get("top_hit", "")}
     return out
+
+
+def read_complexes(path):
+    """species -> complex_code from PopSeq species_complexes.csv; {} without a path."""
+    if not path:
+        return {}
+    return {r["species"]: r["complex_code"] for r in csv.DictReader(open(path)) if r.get("complex_code")}
+
+
+def score(call, truth_name, rank, complexes):
+    """'right', 'complex' (species rank only: a different species of the same complex) or 'wrong'."""
+    if call == truth_name:
+        return "right"
+    if rank == "species" and complexes and complexes.get(call) and complexes.get(call) == complexes.get(truth_name):
+        return "complex"
+    return "wrong"
 
 
 def fmt(x, digits=3):
@@ -119,13 +138,15 @@ def reps_baseline_md(table, n_queries):
 
 # ---- #223 ----------------------------------------------------------------------
 
-def exclusion_stats(before, after, truth, excluded_ids, groups):
-    """Per rank: direction counts, precision before and after, and changed calls attributed to the top hit before."""
+def exclusion_stats(before, after, truth, excluded_ids, groups, complexes=None):
+    """Per rank: direction counts, precision before and after, and changed calls attributed to the top hit before.
+    A complex-level species call (see score) counts as right; their number after is in complex_after."""
     out = {}
     for r in RANKS:
         counts = Counter()
         attr = Counter()
         prec = {"before": [0, 0], "after": [0, 0]}
+        complex_after = 0
         for qid, t in truth.items():
             if qid not in before or qid not in after:
                 continue
@@ -134,13 +155,16 @@ def exclusion_stats(before, after, truth, excluded_ids, groups):
                 continue
             cb = before[qid]["calls"][r]
             ca = after[qid]["calls"][r]
-            sb = "none" if not cb else ("right" if cb == truth_name else "wrong")
-            sa = "none" if not ca else ("right" if ca == truth_name else "wrong")
+            kb = score(cb, truth_name, r, complexes) if cb else "none"
+            ka = score(ca, truth_name, r, complexes) if ca else "none"
+            complex_after += ka == "complex"
+            sb = "right" if kb == "complex" else kb
+            sa = "right" if ka == "complex" else ka
             if cb:
-                prec["before"][0] += cb == truth_name
+                prec["before"][0] += sb == "right"
                 prec["before"][1] += 1
             if ca:
-                prec["after"][0] += ca == truth_name
+                prec["after"][0] += sa == "right"
                 prec["after"][1] += 1
             if sb != sa:
                 counts[f"{sb}->{sa}"] += 1
@@ -154,6 +178,7 @@ def exclusion_stats(before, after, truth, excluded_ids, groups):
             "prec_after": prec["after"][0] / prec["after"][1] if prec["after"][1] else None,
             "called_before": prec["before"][1],
             "called_after": prec["after"][1],
+            "complex_after": complex_after,
         }
     return out
 
@@ -178,6 +203,10 @@ def exclusion_md(stats, n_queries):
         from_none = c.get("none->right", 0) + c.get("none->wrong", 0)
         lines.append(f"| {r} | {s['called_before']} | {s['called_after']} | {fmt(s['prec_before'])} | {fmt(s['prec_after'])} | "
                      f"{w2r} | {r2w} | {to_none} | {from_none} | {verdict} |")
+    nc = stats["species"].get("complex_after", 0)
+    if nc:
+        lines += ["", f"Species: {nc} calls after are right at complex level only (a different species of the same complex, "
+                  "PopSeq species_complexes.csv; counted as right, flagged `species_close_in_complex`)."]
     lines += ["", "## changed calls attributed to the excluded genome that was the top hit before the change", "",
               "| rank | direction | group | count |", "|---|---|---|---|"]
     for r in RANKS:
@@ -191,8 +220,9 @@ def exclusion_md(stats, n_queries):
 
 # ---- #225 ----------------------------------------------------------------------
 
-def genus_stats(results, truth):
-    """Per rank: headline precision, mean precision over true genera (each weighted once), and without the largest genus."""
+def genus_stats(results, truth, complexes=None):
+    """Per rank: headline precision, mean precision over true genera (each weighted once), and without the largest genus.
+    A complex-level species call (see score) counts as right; their number is in complex_level."""
     per_genus_count = Counter(t["genus"] for t in truth.values() if t["genus"])
     largest = per_genus_count.most_common(1)[0][0] if per_genus_count else None
     out = {}
@@ -200,13 +230,16 @@ def genus_stats(results, truth):
         hit, called = 0, 0
         by_genus = defaultdict(lambda: [0, 0])
         hit_wo, called_wo = 0, 0
+        complex_level = 0
         for qid, t in truth.items():
             if qid not in results or not t[r]:
                 continue
             call = results[qid]["calls"][r]
             if not call:
                 continue
-            ok = call == t[r]
+            k = score(call, t[r], r, complexes)
+            complex_level += k == "complex"
+            ok = k != "wrong"
             called += 1
             hit += ok
             g = t["genus"]
@@ -225,6 +258,7 @@ def genus_stats(results, truth):
             "without_largest": hit_wo / called_wo if called_wo else None,
             "largest": largest,
             "largest_n": per_genus_count.get(largest, 0),
+            "complex_level": complex_level,
         }
     return out
 
@@ -240,6 +274,10 @@ def genus_md(stats):
         s = stats[r]
         lines.append(f"| {r} | {fmt(s['headline'])} | {s['called']} | {fmt(s['genus_weighted'])} | {s['genera']} | "
                      f"{fmt(s['without_largest'])} |")
+    nc = stats["species"].get("complex_level", 0)
+    if nc:
+        lines += ["", f"Species: {nc} of the calls are right at complex level only (a different species of the same complex, "
+                  "PopSeq species_complexes.csv; counted as right, flagged `species_close_in_complex`)."]
     return "\n".join(lines) + "\n"
 
 
@@ -263,11 +301,13 @@ def main(argv=None):
     b.add_argument("--truth", required=True)
     b.add_argument("--excluded", required=True)
     b.add_argument("--groups", required=True)
+    b.add_argument("--complexes", help="PopSeq species_complexes.csv: same-complex species calls count as right (#290)")
     b.add_argument("out")
 
     c = sub.add_parser("genus")
     c.add_argument("--results", required=True)
     c.add_argument("--truth", required=True)
+    c.add_argument("--complexes", help="PopSeq species_complexes.csv: same-complex species calls count as right (#290)")
     c.add_argument("out")
 
     args = p.parse_args(argv)
@@ -285,10 +325,10 @@ def main(argv=None):
             if len(parts) >= 2 and parts[0]:
                 groups[parts[0]] = parts[1]
         stats = exclusion_stats(read_results(args.before), read_results(args.after), read_truth(args.truth),
-                                read_ids(args.excluded), groups)
+                                read_ids(args.excluded), groups, read_complexes(args.complexes))
         Path(args.out).write_text(exclusion_md(stats, len(read_truth(args.truth))))
     elif args.cmd == "genus":
-        stats = genus_stats(read_results(args.results), read_truth(args.truth))
+        stats = genus_stats(read_results(args.results), read_truth(args.truth), read_complexes(args.complexes))
         Path(args.out).write_text(genus_md(stats))
     print(f"wrote {args.out}")
     return 0
