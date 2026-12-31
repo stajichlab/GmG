@@ -1,0 +1,10 @@
+warning	action	decided
+contaminated	drop	default (b), 2026-12-31: sequence or label not trustworthy; owner to confirm per warning (#303)
+unverified source organism	drop	default (b), 2026-12-31: sequence or label not trustworthy; owner to confirm per warning (#303)
+chimeric	drop	default (b), 2026-12-31: sequence or label not trustworthy; owner to confirm per warning (#303)
+misassembled	drop	default (b), 2026-12-31: sequence or label not trustworthy; owner to confirm per warning (#303)
+low quality sequence	drop	default (b), 2026-12-31: sequence or label not trustworthy; owner to confirm per warning (#303)
+fragmented assembly	drop	default (b), 2026-12-31: sequence or label not trustworthy; owner to confirm per warning (#303)
+genome length too small	drop	default (b), 2026-12-31: sequence or label not trustworthy; owner to confirm per warning (#303)
+genome length too large	drop	default (b), 2026-12-31: sequence or label not trustworthy; owner to confirm per warning (#303)
+partial	keep	default (b), 2026-12-31: kept and listed in the build report; owner to confirm (#303)
