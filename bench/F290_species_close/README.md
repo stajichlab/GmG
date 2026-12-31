@@ -3,8 +3,24 @@
 Issue #290 (owner decision 2026-12-31). *Fusarium solani* and *F. falciforme* (FSSC), and *Rhizopus delemar* and
 *R. arrhizus* (RAC), are hard to tell apart from a genome sketch. The species call stays; the flag
 `species_close_in_complex` marks a call when the best hit of another species of the same complex is within
-`SPECIES_CLOSE_MARGIN` ANI of the top hit (`crates/gmg-core/src/call.rs`). The margin is **0.01, provisional**: it is
-the complex margin (`COMPLEX_MIN_MARGIN`), not a measured value. This folder measures it. **Not run yet.**
+`SPECIES_CLOSE_MARGIN` ANI of the top hit (`crates/gmg-core/src/call.rs`). The margin is **0.01**, measured here
+and kept by the owner (2026-12-31, #290). Result: `scores_run1.md`.
+
+## Result (run1, 2026-12-31)
+
+HPCC job 34006712 (gmg 8d8f886, clean after-s10000 index, PopSeq species_complexes.csv at bc8b587 with RAC), 1,003
+genomes, 4 minutes: 154 species calls, 742 collapsed to FOSC, 103 withheld.
+
+| complex | species calls | flagged at 0.01 | right, flagged | wrong in the complex, flagged |
+|---|---|---|---|---|
+| RAC | 63 | 55 | 53 of 60 | 2 of 3 |
+| FOSC (*F. oxysporum*, complex not resolved so not collapsed) | 51 | 48 | 48 of 50 | 0 of 1 |
+| FSSC | 38+ | 0 | 0 (closest right call 0.015) | none among calls |
+
+*R. arrhizus* and *R. delemar* are within 0.01 in 62 of 70 genomes even when the call is right, so the flag means "this
+pair is hard to tell apart" rather than "this call is wrong". FSSC withholds its risky cases (21 genomes whose vote was
+another FSSC species). The two wrong calls not flagged are 0.019 and 0.05 away; 0.0025 would catch the same two errors
+and flag 21 right calls. Only 4 wrong same-complex species calls in all, so the margin is not tightly chosen.
 
 ## What it measures
 

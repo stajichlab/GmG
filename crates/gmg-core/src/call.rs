@@ -116,9 +116,9 @@ pub const COMPLEX_MARGIN_WINDOW: f64 = 0.1;
 /// Species of one complex are close to call from a genome sketch even where the complex does not collapse: *Fusarium
 /// solani* and *F. falciforme* (FSSC), *Rhizopus delemar* and *R. arrhizus* (RAC). The species named is `flagged` when the
 /// best hit of another species of the same complex is within this ANI of the top hit (issue #290; flag
-/// `species_close_in_complex`, the call is not changed). **Provisional:** 0.01 is the value of
-/// `complexes::COMPLEX_MIN_MARGIN`, not yet chosen from data; `bench/F290_species_close/` measures the gap by whether the
-/// species call was right.
+/// `species_close_in_complex`, the call is not changed). 0.01 was measured in
+/// `bench/F290_species_close/` (1,003 reference genomes hidden in turn, 2026-12-31) and kept by the owner: it marks 53 of
+/// 60 right RAC calls (the two species are nearly inseparable), 2 of the 3 wrong ones, and no FSSC species call.
 pub const SPECIES_CLOSE_MARGIN: f64 = 0.01;
 
 /// The nearest other species of the complex of the species vote (`qc.species_close`, issue #290).
