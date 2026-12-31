@@ -12,6 +12,9 @@
 #   POPSEQ_LABELS    PopSeq catalog/labels/assembly_labels.csv.gz for the curated species of reference genomes
 #                    (normalize_taxonomy.py --curated). Default: downloaded from PopSeq $POPSEQ_REF (default main)
 #                    into the build folder by the index build scripts; its sha256 goes into the taxonomy note.
+#   POPSEQ_ASSEMBLIES, POPSEQ_SUPPRESSED  PopSeq catalog/kingdom/fungi_assemblies.csv.gz (with NCBI's atypical flag) and
+#                    catalog/labels/suppressed_assemblies.csv.gz for the reference gate (scripts/reference_gate.py, #303).
+#                    Default: downloaded from PopSeq $POPSEQ_REF by the index build scripts.
 #   GMG_REPO         the git checkout on the HPCC (clone with `gh repo clone stajichlab/GmG ~/projects/GmG`; update with `git pull`)
 export GMG_SHARED_RUNS=${GMG_SHARED_RUNS:-/bigdata/stajichlab/shared/projects/GmG_runs}
 export GR=${GR:-$GMG_SHARED_RUNS}
@@ -21,6 +24,20 @@ export GMG_REPO=${GMG_REPO:-$HOME/projects/GmG}
 export GMG_PARTITION=${GMG_PARTITION:-stajichlab}
 export POPSEQ_REF=${POPSEQ_REF:-main}
 
+# popseq_file DIR PATH: download PopSeq's PATH (at $POPSEQ_REF) into DIR and print the local path; fails if the download fails
+popseq_file() {
+    local out="$1/$(basename "$2")"
+    curl -sfL -o "$out" "https://raw.githubusercontent.com/stajichlab/PopSeq/$POPSEQ_REF/$2" && echo "$out"
+}
+# reference_gate DIR META OUT_EXCLUDED [extra args]: run scripts/reference_gate.py with the PopSeq tables (downloaded into DIR
+# unless POPSEQ_ASSEMBLIES / POPSEQ_SUPPRESSED are set); exits non-zero when the PopSeq table lacks the atypical flag
+reference_gate() {
+    local d="$1" meta="$2" out="$3"; shift 3
+    local asm=${POPSEQ_ASSEMBLIES:-$(popseq_file "$d" catalog/kingdom/fungi_assemblies.csv.gz)}
+    local sup=${POPSEQ_SUPPRESSED:-$(popseq_file "$d" catalog/labels/suppressed_assemblies.csv.gz)}
+    [ -s "$asm" ] && [ -s "$sup" ] || { echo "reference_gate: PopSeq tables missing" >&2; return 2; }
+    python3 "$GMG_REPO/scripts/reference_gate.py" "$meta" "$asm" "$sup" "$out" --policy "$GMG_REPO/data/reference_gate_policy.tsv" "$@"
+}
 # popseq_labels DIR: print the path of PopSeq's assembly_labels.csv.gz, downloading it into DIR unless POPSEQ_LABELS is set
 popseq_labels() {
     if [ -n "${POPSEQ_LABELS:-}" ]; then echo "$POPSEQ_LABELS"; return; fi
