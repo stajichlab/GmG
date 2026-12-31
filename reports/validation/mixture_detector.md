@@ -33,6 +33,8 @@ primary's own genus is not looked for.
   Workstation: simulated 150 bp reads, 14 pairs, 184 sets.
 * The cluster binary was built from this branch before the fraction-of-rest condition was added to the shipped rule; the raw numbers in `qc.mixture` do not depend on it and the rule
   is applied offline by `mixture_eval.py` for every number below.
+* Correction of 2026-12-30 (#300): the fraction-of-rest condition was in the documented rule but `mixture_scan` did not apply it until the fix of #300, so binaries from schema 8 up to that fix set
+  `mixture_suspected` on fraction, hashes and concentration only (the 3.5% row of the table below, not the 0.17% row). The numbers of this report are those of the full rule and hold for binaries with the fix.
 
 ## How the thresholds were chosen
 

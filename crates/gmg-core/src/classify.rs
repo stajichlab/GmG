@@ -368,6 +368,7 @@ pub fn mixture_scan(
         s.fraction >= MIXTURE_MIN_FRACTION
             && s.hashes >= MIXTURE_MIN_HASHES
             && s.concentration >= MIXTURE_MIN_CONCENTRATION
+            && s.fraction_of_rest >= MIXTURE_MIN_FRACTION_OF_REST
     });
     Some(Mixture {
         primary: ix.taxa[4][primary as usize].clone(),
@@ -1211,5 +1212,68 @@ mod complex_mixture_tests {
             },
         );
         assert!(complex_mixture_scan(&ix, &g, &q, &th, &|_| false).is_none());
+    }
+}
+
+#[cfg(test)]
+mod mixture_rest_rule_tests {
+    use super::*;
+    use crate::index::{GenomeMeta, IndexBuilder};
+
+    fn m(id: &str, phylum: &str, genus: &str) -> GenomeMeta {
+        let mut l: [String; 6] = Default::default();
+        l[0] = phylum.into();
+        l[4] = genus.into();
+        l[5] = format!("{genus} sp1");
+        GenomeMeta {
+            id: id.into(),
+            taxid: 1,
+            lineage: l,
+            ..Default::default()
+        }
+    }
+
+    /// The genus detector needs the second genus to hold `MIXTURE_MIN_FRACTION_OF_REST` of the hashes the genus of the
+    /// best hit does not explain (#300: the rule was documented and measured, but not applied).
+    #[test]
+    fn a_second_genus_needs_its_share_of_the_rest() {
+        let mut b = IndexBuilder::new(21, 1, 42);
+        b.add(m("a1", "Ascomycota", "Aspergillus"), (0..1000).collect());
+        b.add(m("m1", "Mucoromycota", "Mucor"), (5000..6000).collect());
+        let ix = b.build(4);
+        let th = crate::Thresholds {
+            min_shared: [1; 6],
+            ..Default::default()
+        };
+        let scan = |q: Vec<u64>| {
+            let g = crate::guess(&ix, &q, &|_| false, &th);
+            let x = mixture_scan(&ix, &g, &q, &|_| false).expect("scan");
+            assert_eq!(x.primary, "Aspergillus");
+            x
+        };
+        // 100 Mucor hashes and 300 hashes in no reference genome: the second genus passes fraction (100 / 1400 = 0.071),
+        // hashes (100) and concentration (1.0) but is 100 / 400 = 0.25 of the rest: reported, not flagged
+        let x = scan((0..1000).chain(5000..5100).chain(30000..30300).collect());
+        let s = x.second.as_ref().expect("second genus is reported");
+        assert_eq!((s.taxon.as_str(), s.hashes), ("Mucor", 100));
+        assert!(s.fraction >= MIXTURE_MIN_FRACTION && s.hashes >= MIXTURE_MIN_HASHES);
+        assert!(s.concentration >= MIXTURE_MIN_CONCENTRATION);
+        assert!((s.fraction_of_rest - 0.25).abs() < 1e-9);
+        assert!(!x.suspected, "{:?}", x.to_json());
+        // a novel genome that shares a little with one genus: 30 of 1,030 unexplained hashes, far below the rule
+        let x = scan((0..1000).chain(5000..5030).chain(30000..31000).collect());
+        assert!(!x.suspected && x.second.is_some(), "{:?}", x.to_json());
+        // at the limit: 90 Mucor hashes of 300 unexplained = 0.3 exactly, flagged (the rule is >=)
+        let x = scan((0..1000).chain(5000..5090).chain(30000..30210).collect());
+        let s = x.second.as_ref().unwrap();
+        assert_eq!(s.fraction_of_rest, MIXTURE_MIN_FRACTION_OF_REST);
+        assert!(x.suspected, "{:?}", x.to_json());
+        // nothing else unexplained: the second genus is all of the rest, flagged
+        let x = scan((0..1000).chain(5000..5100).collect());
+        assert!(
+            x.suspected && (x.second.as_ref().unwrap().fraction_of_rest - 1.0).abs() < 1e-9,
+            "{:?}",
+            x.to_json()
+        );
     }
 }
