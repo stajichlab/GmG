@@ -27,14 +27,17 @@ MD5=$(md5sum "$TAXDUMP/new_taxdump.tar.gz" | cut -d' ' -f1)
 curl -sfL -o "$T/fungi_assemblies.csv.gz" \
   "https://raw.githubusercontent.com/stajichlab/PopSeq/$POPSEQ_REF/catalog/kingdom/fungi_assemblies.csv.gz"
 LAB=$(popseq_labels "$T")
+SUPP=$T/suppressed_assemblies.csv.gz; CXF=$T/species_complexes.csv
+curl -sfL -o "$SUPP" "https://raw.githubusercontent.com/stajichlab/PopSeq/$POPSEQ_REF/catalog/labels/suppressed_assemblies.csv.gz"
+curl -sfL -o "$CXF" "https://raw.githubusercontent.com/stajichlab/PopSeq/$POPSEQ_REF/catalog/labels/species_complexes.csv"
 POPSEQ_SHA=$(git ls-remote https://github.com/stajichlab/PopSeq.git "$POPSEQ_REF" | cut -f1 | head -1)
 
 python3 "$REPO/analysis/gmg_validation/relabel_post_freeze.py" "$REPO/data/validation/post_freeze.meta.tsv" \
   "$T/fungi_assemblies.csv.gz" "$T" "$REFMETA" "$OUTDIR/post_freeze.meta.tsv" \
-  --curated "$LAB" --report "$OUTDIR/relabel_report.md"
+  --curated "$LAB" --suppressed "$SUPP" --report "$OUTDIR/relabel_report.md"
 printf '\nTaxdump new_taxdump.tar.gz md5 %s; PopSeq %s (%s); reference metadata %s.\n' "$MD5" "$POPSEQ_REF" "$POPSEQ_SHA" "$REFMETA" >> "$OUTDIR/relabel_report.md"
 
 if [ -n "$WORK" ]; then
-  WORK=$WORK TRUTH=$OUTDIR/post_freeze.meta.tsv OUT=$OUTDIR/summaries PY=$PY \
+  WORK=$WORK TRUTH=$OUTDIR/post_freeze.meta.tsv OUT=$OUTDIR/summaries PY=$PY COMPLEXES=$CXF \
     bash "$REPO/scripts/release_checks/summarize_validation.sh"
 fi

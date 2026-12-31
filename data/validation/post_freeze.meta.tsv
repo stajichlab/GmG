@@ -266,7 +266,6 @@ GCA_061336215.1	51453	Ascomycota	Sordariomycetes	Hypocreales	Hypocreaceae	Tricho
 GCA_061346145.1	117187	Ascomycota	Sordariomycetes	Hypocreales	Nectriaceae	Fusarium	Fusarium verticillioides	True	True	2026-09-17	Contig	209827	43397183
 GCA_061346435.1	523103	Ascomycota	Eurotiomycetes	Onygenales	Arthrodermataceae	Trichophyton	Trichophyton mentagrophytes	True	True	2026-09-17	Chromosome	5018406	23461531
 GCA_061350575.1	498019	Ascomycota	Pichiomycetes	Serinales	Metschnikowiaceae	Candidozyma	Candidozyma auris	True	True	2026-09-17	Contig	32461	12251509
-GCA_061350615.1	1111114	Ascomycota	Dothideomycetes	Pleosporales	Pleosporaceae	Alternaria	Alternaria alstroemeriae	True	True	2026-09-17	Contig	302114	42581004
 GCA_061353175.1	40978	Microsporidia			Glugeidae	Glugea	Glugea plecoglossi	False	False	2026-09-17	Contig	557527	16711591
 GCA_061354595.1	5507	Ascomycota	Sordariomycetes	Hypocreales	Nectriaceae	Fusarium	Fusarium oxysporum	True	True	2026-09-17	Scaffold	685039	51960728
 GCA_061354635.1	5507	Ascomycota	Sordariomycetes	Hypocreales	Nectriaceae	Fusarium	Fusarium oxysporum	True	True	2026-09-17	Scaffold	391191	55859031
@@ -572,7 +571,6 @@ GCA_062009471.1	27345	Basidiomycota	Pucciniomycetes	Pucciniales	Pucciniaceae	Puc
 GCA_062009909.1	228216	Basidiomycota	Agaricomycetes	Agaricales	Pleurotaceae	Pleurotus	Pleurotus nebrodensis	False	True	2026-09-29	Contig	2542736	49435747
 GCA_062009920.1	169388	Ascomycota	Sordariomycetes	Hypocreales	Nectriaceae	Fusarium	Fusarium solani	True	True	2026-09-29	Contig	2416816	57678605
 GCA_062012680.1	121759	Ascomycota	Eurotiomycetes	Onygenales	Ajellomycetaceae	Paracoccidioides	Paracoccidioides brasiliensis	True	True	2026-09-30	Contig	1880991	29743130
-GCA_062012681.1	121759	Ascomycota	Eurotiomycetes	Onygenales	Ajellomycetaceae	Paracoccidioides	Paracoccidioides brasiliensis	True	True	2026-09-30	Contig	110233	27328612
 GCA_062012685.1	498019	Ascomycota	Pichiomycetes	Serinales	Metschnikowiaceae	Candidozyma	Candidozyma auris	True	True	2026-09-30	Contig	61855	12271988
 GCA_062012686.1	498019	Ascomycota	Pichiomycetes	Serinales	Metschnikowiaceae	Candidozyma	Candidozyma auris	True	True	2026-09-30	Contig	56397	12270932
 GCA_062012687.1	498019	Ascomycota	Pichiomycetes	Serinales	Metschnikowiaceae	Candidozyma	Candidozyma auris	True	True	2026-09-30	Contig	57364	12273972

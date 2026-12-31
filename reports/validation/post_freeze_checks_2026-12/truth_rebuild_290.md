@@ -8,18 +8,20 @@
 
 | count | value |
 |---|---|
-| dropped: suppressed by PopSeq | 49 |
-| genomes | 1208 |
+| dropped: suppressed by PopSeq | 51 |
+| genomes | 1206 |
 | genomes, before | 1257 |
-| species filled | 1075 |
-| species named, after | 1127 |
+| species filled | 1073 |
+| species named, after | 1125 |
 | species named, before | 52 |
-| species_in_bfd False -> True | 997 |
+| species_in_bfd False -> True | 995 |
 
 ## taxid, curated-species and suppression changes
 
 | genome | what | old | new |
 |---|---|---|---|
+| GCA_061350615.1 | dropped (PopSeq suppressed) | — |  |
+| GCA_062012681.1 | dropped (PopSeq suppressed) | — |  |
 | GCA_982397245.1 | dropped (PopSeq suppressed) | — |  |
 | GCA_982397325.1 | dropped (PopSeq suppressed) | — |  |
 | GCA_982397335.1 | dropped (PopSeq suppressed) | — |  |
@@ -71,6 +73,6 @@
 | GCA_988225395.1 | dropped (PopSeq suppressed) | — |  |
 
 Placeholder and hybrid names have no species. Suppressed genomes come from PopSeq `catalog/labels/suppressed_assemblies.csv.gz`
-(stajichlab/PopSeq#70; the PopSeq branch of 2026-12-31, rules in `suppressed_sources.csv`). The reference metadata for
-`species_in_bfd` / `genus_in_bfd` is the clean after index's own (`meta_after.tsv.fungi`, the index the runs were scored on, same
-taxonomy); with the repo's newer `data/external/bfd_meta.tsv` 22 genomes in 19 genera would wrongly move to `genus_in_bfd True`.
+(stajichlab/PopSeq#70, branch of 2026-12-31: the Indian Biological Data Centre and two single mislabelled deposits). The reference
+metadata for `species_in_bfd` / `genus_in_bfd` is the clean after index's own (`meta_after.tsv.fungi`, the index the runs were scored
+on, same taxonomy); with the repo's newer `data/external/bfd_meta.tsv` 22 genomes in 19 genera would wrongly move to `genus_in_bfd True`.

@@ -1,15 +1,17 @@
 # #223: post-freeze calls with and without the 72 reference exclusions
 
-Queries: 1208 post-freeze genomes, clean rebuild of the before and after indexes (same taxonomy, same sketches). Direction is against the truth table (NCBI lineage); no call is counted separately.
+Queries: 1206 post-freeze genomes, clean rebuild of the before and after indexes (same taxonomy, same sketches). Direction is against the truth table (NCBI lineage); no call is counted separately.
 
 | rank | called before | called after | precision before | precision after | wrong to right | right to wrong | to no call | from no call | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| phylum | 1142 | 1143 | 1.000 | 1.000 | 0 | 0 | 0 | 1 | no changed calls |
-| class | 1126 | 1127 | 1.000 | 0.999 | 0 | 0 | 0 | 1 | no changed calls |
-| order | 1125 | 1126 | 0.996 | 0.995 | 0 | 0 | 0 | 1 | no changed calls |
-| family | 1093 | 1097 | 0.992 | 0.992 | 0 | 0 | 0 | 4 | no changed calls |
-| genus | 1009 | 1013 | 0.994 | 0.994 | 0 | 0 | 0 | 4 | no changed calls |
-| species | 749 | 749 | 0.997 | 0.997 | 0 | 0 | 1 | 1 | no changed calls |
+| phylum | 1140 | 1141 | 1.000 | 1.000 | 0 | 0 | 0 | 1 | no changed calls |
+| class | 1124 | 1125 | 1.000 | 0.999 | 0 | 0 | 0 | 1 | no changed calls |
+| order | 1123 | 1124 | 0.997 | 0.996 | 0 | 0 | 0 | 1 | no changed calls |
+| family | 1091 | 1095 | 0.994 | 0.994 | 0 | 0 | 0 | 4 | no changed calls |
+| genus | 1007 | 1011 | 0.996 | 0.996 | 0 | 0 | 0 | 4 | no changed calls |
+| species | 749 | 749 | 1.000 | 1.000 | 0 | 0 | 1 | 1 | no changed calls |
+
+Species: 2 calls after are right at complex level only (a different species of the same complex, PopSeq species_complexes.csv; counted as right, flagged `species_close_in_complex`).
 
 ## changed calls attributed to the excluded genome that was the top hit before the change
 
