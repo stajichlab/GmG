@@ -4,7 +4,7 @@ Made on 2026-12-28 with `scripts/release_checks/summarize_validation.sh` (summar
 
 - `222_reps_vs_fullreflist.md`: the representatives index (`bfd-reps-2026.10.5-s20000`) against the full index with the same representatives as references. Rule agreed in #222: a drop of more than 1 point at phylum to genus in any mode is a failure. Result: no drop; the representatives index keeps its own thresholds. Leave-out (loo) and leave-species-out (los) are identical on the representatives index because no species there has two genomes.
 - `223_exclusion.md`: calls on the 1,257 post-freeze genomes with and without the 72 reference exclusions (before and after indexes rebuilt from one taxonomy, `scripts/hpcc/20_clean_rebuild.sbatch`). Result: no call changes between right and wrong at any rank; the exclusions add at most 4 calls at a rank (from no call to a call); precision changes by at most 0.1 point. Verdict: no detectable effect. Caveat: the rebuild uses the current NCBI taxonomy (new_taxdump md5 14d395f15d06a042ee4e293199573ff3), not the release's, so the numbers are compared with each other, not with the release.
-- `225_genus.md`: post-freeze precision with each genus weighted once, and without the largest genus (*Candidozyma*, 316 genomes). Result: genus precision 0.988 headline, 0.924 genus-weighted over 133 genera, 0.982 without *Candidozyma*; species 0.981 headline over 770 calls, 0.896 genus-weighted over 79 genera, 0.967 without *Candidozyma* (truth table of 2026-12-30, below).
+- `225_genus.md`: post-freeze precision with each genus weighted once, and without the largest genus (*Candidozyma*, 316 genomes). Result: genus precision 0.988 headline, 0.924 genus-weighted over 133 genera, 0.982 without *Candidozyma*; species 0.984 headline over 767 calls, 0.904 genus-weighted over 79 genera, 0.973 without *Candidozyma* (truth table of 2026-12-30, below).
 
 ## Truth table rebuilt, 2026-12-30 (#290)
 
@@ -12,25 +12,24 @@ The truth table used on 2026-12-28 was written by `select_post_freeze.py` before
 1,257 genomes and species precision rested on 39 calls. `data/validation/post_freeze.meta.tsv` is rebuilt for the same genomes by
 `analysis/gmg_validation/relabel_post_freeze.py` (job `scripts/hpcc/23_post_freeze_truth.sbatch`): taxid from PopSeq
 `fungi_assemblies.csv.gz`, lineage from the clean rebuild's taxdump (md5 14d395f1…, the taxonomy of the indexes scored here),
-PopSeq `curated_species` where set (none of these 1,257), placeholder names (sp., cf., aff.) left blank. Details: `truth_rebuild_290.md`.
+PopSeq `curated_species` where set (none of these 1,257), placeholder names (sp., cf., aff.) and hybrid names (`A x B`, owner decision in #290) left blank. Details: `truth_rebuild_290.md`.
 
-- 1,180 genomes now have a species (52 before); 1,044 of those species are in the clean after index (`species_in_bfd`).
+- 1,176 genomes now have a species (52 before); 1,040 of those species are in the clean after index (`species_in_bfd`). The four *Cryptococcus* AD hybrids have none.
 - Lineage above species is unchanged for every genome, so phylum to genus in `223_exclusion.md` and `225_genus.md` are as before;
   `222_reps_vs_fullreflist.md` does not read the truth table and is unchanged. GmG's calls were not rerun.
 
-| species rank | before (52 with a species) | after (1,180) |
+| species rank | before (52 with a species) | after (1,176) |
 |---|---|---|
-| calls scored (after index) | 39 | 770 |
-| precision, headline | 1.000 | 0.981 |
-| precision, genus-weighted | 1.000 (8 genera) | 0.896 (79 genera) |
-| precision without *Candidozyma* | 1.000 | 0.967 |
+| calls scored (after index) | 39 | 767 |
+| precision, headline | 1.000 | 0.984 |
+| precision, genus-weighted | 1.000 (8 genera) | 0.904 (79 genera) |
+| precision without *Candidozyma* | 1.000 | 0.973 |
 | #223: calls changed right/wrong by the exclusions | 0 | 0 (one call to no call, one from no call) |
 
-The 15 wrong species calls:
+The 12 wrong species calls:
 
 | genome | truth (NCBI) | GmG call | truth species in reference | note |
 |---|---|---|---|---|
-| GCA_057715455.1, GCA_057715575.1, GCA_057715635.1 | *Cryptococcus neoformans* x *C. deneoformans* | *C. neoformans* | yes | AD hybrids: a hybrid name cannot be called (#299) |
 | GCA_062009920.1 | *Fusarium solani* | *F. falciforme* | yes | both FSSC |
 | GCA_062034329.1 | *Rhizopus delemar* | *R. arrhizus* | yes | *R. delemar* is often treated as *R. arrhizus* var. *delemar* |
 | GCA_988135515.1 | *Aspergillus austwickii* | *A. flavus* | yes | section *Flavi* |
@@ -44,5 +43,8 @@ The 15 wrong species calls:
 | GCA_988135445.1 | *Epicoccum thailandicum* | *Macroventuria anomochaeta* | no | new species, other genus |
 | GCA_988135495.1 | *Gymnascella dankaliensis* | *Coccidioides immitis* | no | new species, other genus |
 
-Ten of the 15 are GCA_988135xxx or GCA_988225xxx assemblies, including all seven called as a species of another genus; those seven
-are worth a look, since a species call should not cross genera.
+Ten of the 12 are GCA_988135xxx or GCA_988225xxx assemblies, including all seven called as a species of another genus; those seven
+are worth a look, since a species call should not cross genera (#303).
+
+The four *Cryptococcus neoformans* x *C. deneoformans* AD hybrids have no species truth: a hybrid name is not a species GmG can call, and
+three of them, called *C. neoformans*, would otherwise count as wrong.

@@ -52,10 +52,10 @@ GCA_057127665.1	156607	Basidiomycota	Agaricomycetes	Thelephorales	Thelephoraceae
 GCA_057657855.1	28995	Basidiomycota	Agaricomycetes	Agaricales	Pleurotaceae	Pleurotus	Pleurotus pulmonarius	True	True	2026-05-15	Complete Genome	3291763	39882895
 GCA_057662195.1	168172	Basidiomycota	Pucciniomycetes	Pucciniales	Pucciniaceae	Puccinia	Puccinia striiformis	True	True	2026-05-20	Chromosome	4550042	76876019
 GCA_057675205.1	1325733	Ascomycota	Sordariomycetes	Hypocreales	Nectriaceae	Fusarium	Fusarium floridanum	True	True	2026-05-21	Scaffold	256197	48338502
-GCA_057715455.1	192011	Basidiomycota	Tremellomycetes	Tremellales	Cryptococcaceae	Cryptococcus	Cryptococcus neoformans x Cryptococcus deneoformans	True	True	2026-05-22	Contig	1370373	18941530
-GCA_057715575.1	192011	Basidiomycota	Tremellomycetes	Tremellales	Cryptococcaceae	Cryptococcus	Cryptococcus neoformans x Cryptococcus deneoformans	True	True	2026-05-22	Contig	1406576	19286885
-GCA_057715635.1	192011	Basidiomycota	Tremellomycetes	Tremellales	Cryptococcaceae	Cryptococcus	Cryptococcus neoformans x Cryptococcus deneoformans	True	True	2026-05-22	Contig	1123746	19218362
-GCA_057715715.1	192011	Basidiomycota	Tremellomycetes	Tremellales	Cryptococcaceae	Cryptococcus	Cryptococcus neoformans x Cryptococcus deneoformans	True	True	2026-05-22	Contig	1402078	20418445
+GCA_057715455.1	192011	Basidiomycota	Tremellomycetes	Tremellales	Cryptococcaceae	Cryptococcus		False	True	2026-05-22	Contig	1370373	18941530
+GCA_057715575.1	192011	Basidiomycota	Tremellomycetes	Tremellales	Cryptococcaceae	Cryptococcus		False	True	2026-05-22	Contig	1406576	19286885
+GCA_057715635.1	192011	Basidiomycota	Tremellomycetes	Tremellales	Cryptococcaceae	Cryptococcus		False	True	2026-05-22	Contig	1123746	19218362
+GCA_057715715.1	192011	Basidiomycota	Tremellomycetes	Tremellales	Cryptococcaceae	Cryptococcus		False	True	2026-05-22	Contig	1402078	20418445
 GCA_057808355.1	5062	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus oryzae	True	True	2026-05-14	Complete Genome	4920988	38282360
 GCA_057808365.1	5062	Ascomycota	Eurotiomycetes	Eurotiales	Aspergillaceae	Aspergillus	Aspergillus oryzae	True	True	2026-05-14	Complete Genome	4902411	37996583
 GCA_057814745.1	168172	Basidiomycota	Pucciniomycetes	Pucciniales	Pucciniaceae	Puccinia	Puccinia striiformis	True	True	2026-06-01	Chromosome	4658364	77155809

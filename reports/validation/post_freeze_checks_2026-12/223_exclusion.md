@@ -9,7 +9,7 @@ Queries: 1257 post-freeze genomes, clean rebuild of the before and after indexes
 | order | 1155 | 1156 | 0.995 | 0.994 | 0 | 0 | 0 | 1 | no changed calls |
 | family | 1123 | 1127 | 0.989 | 0.989 | 0 | 0 | 0 | 4 | no changed calls |
 | genus | 1036 | 1040 | 0.987 | 0.988 | 0 | 0 | 0 | 4 | no changed calls |
-| species | 770 | 770 | 0.981 | 0.981 | 0 | 0 | 1 | 1 | no changed calls |
+| species | 767 | 767 | 0.984 | 0.984 | 0 | 0 | 1 | 1 | no changed calls |
 
 ## changed calls attributed to the excluded genome that was the top hit before the change
 

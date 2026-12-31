@@ -10,7 +10,7 @@ Rank of the node itself:
   - from nodes.dmp when it is given (exact, any rank of phylum .. species);
   - otherwise a fallback for species only: species column empty, genus column set and tax_name starting with
     "<genus> " -> the node is a species. Without nodes.dmp a genus-rank (or higher) taxid keeps its own rank blank.
-Placeholder species names (sp., cf., aff., nr.) are set to "" and counted in the returned stats.
+Placeholder species names (sp., cf., aff., nr.) and hybrid names (A x B) are set to "" and counted in the returned stats.
 
 usage as a script (prints the parse of a few taxids, for checks):
   rankedlineage.py RANKEDLINEAGE.dmp [NODES.dmp] TAXID ...
@@ -20,11 +20,13 @@ import collections, os, sys
 FIELDS = ["species", "genus", "family", "order", "cls", "phylum"]  # columns 2..7 of rankedlineage.dmp
 NODE_RANK = {"species": "species", "genus": "genus", "family": "family", "order": "order", "class": "cls", "phylum": "phylum"}
 PLACEHOLDERS = {"sp.", "cf.", "aff.", "nr.", "spp."}
+HYBRID_MARKS = {"x", "\u00d7"}  # 'A x B' and 'A × B' hybrid names (#290): not a species a classifier can call
 
 
 def is_placeholder(species):
-    """True for names like 'Candida sp. X1', 'Fusarium cf. solani', 'Aspergillus aff. niger'."""
-    return any(w in PLACEHOLDERS for w in species.split()[1:])
+    """True for names like 'Candida sp. X1', 'Fusarium cf. solani', 'Aspergillus aff. niger', and for hybrid names such as
+    'Cryptococcus neoformans x Cryptococcus deneoformans' (owner decision in #290: a hybrid has no species in the truth table)."""
+    return any(w in PLACEHOLDERS or w in HYBRID_MARKS for w in species.split()[1:])
 
 
 def read_node_ranks(path):
