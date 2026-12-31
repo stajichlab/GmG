@@ -4,9 +4,11 @@ Largest genus: *Candidozyma* (316 genomes). Headline = all calls made; genus-wei
 
 | rank | headline precision | called | genus-weighted precision | genera | without largest genus |
 |---|---|---|---|---|---|
-| phylum | 1.000 | 1173 | 1.000 | 161 | 1.000 |
-| class | 0.999 | 1157 | 0.994 | 158 | 0.999 |
-| order | 0.994 | 1156 | 0.979 | 157 | 0.992 |
-| family | 0.989 | 1127 | 0.950 | 152 | 0.985 |
-| genus | 0.988 | 1040 | 0.924 | 133 | 0.982 |
-| species | 1.000 | 39 | 1.000 | 8 | 1.000 |
+| phylum | 1.000 | 1141 | 1.000 | 153 | 1.000 |
+| class | 0.999 | 1125 | 0.993 | 150 | 0.999 |
+| order | 0.996 | 1124 | 0.983 | 149 | 0.995 |
+| family | 0.994 | 1095 | 0.968 | 144 | 0.991 |
+| genus | 0.996 | 1011 | 0.975 | 124 | 0.994 |
+| species | 1.000 | 749 | 1.000 | 71 | 1.000 |
+
+Species: 2 of the calls are right at complex level only (a different species of the same complex, PopSeq species_complexes.csv; counted as right, flagged `species_close_in_complex`).

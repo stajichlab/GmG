@@ -116,3 +116,22 @@ def test_genus_macro_does_not_divide_by_zero_without_calls():
     results = {"d1": result_row({})}
     s = vs.genus_stats(results, truth)["phylum"]
     assert s["headline"] is None and s["genus_weighted"] is None
+
+
+def test_same_complex_species_call_is_right_at_complex_level():
+    # #290: F. falciforme for F. solani (both FSSC) is not an error; another species is; genus rank is never relaxed
+    cx = {"Fusarium solani": "FSSC", "Fusarium falciforme": "FSSC", "Rhizopus arrhizus": "RAC", "Rhizopus delemar": "RAC"}
+    truth = {"a": truth_row("a", "Fusarium", "Fusarium solani"), "b": truth_row("b", "Rhizopus", "Rhizopus delemar"),
+             "c": truth_row("c", "Fusarium", "Fusarium solani"), "d": truth_row("d", "Fusarium", "Fusarium oxysporum")}
+    results = {"a": result_row({"genus": "Fusarium", "species": "Fusarium falciforme"}),
+               "b": result_row({"genus": "Rhizopus", "species": "Rhizopus arrhizus"}),
+               "c": result_row({"genus": "Fusarium", "species": "Fusarium solani"}),
+               "d": result_row({"genus": "Fusarium", "species": "Fusarium solani"})}       # different complex: wrong
+    s = vs.genus_stats(results, truth, cx)["species"]
+    assert s["headline"] == pytest.approx(3 / 4) and s["complex_level"] == 2
+    assert vs.genus_stats(results, truth)["species"]["headline"] == pytest.approx(1 / 4)  # without the table
+    assert vs.score("Fusarium falciforme", "Fusarium solani", "genus", cx) == "wrong"     # species rank only
+    assert vs.score("X y", "Fusarium solani", "species", cx) == "wrong"                     # unknown call
+    assert "2 of the calls are right at complex level only" in vs.genus_md(vs.genus_stats(results, truth, cx))
+    ex = vs.exclusion_stats(results, results, truth, set(), {}, cx)["species"]
+    assert ex["prec_after"] == pytest.approx(3 / 4) and ex["complex_after"] == 2
