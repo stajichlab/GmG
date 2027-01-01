@@ -20,7 +20,8 @@ mod skfile;
 
 pub mod complexes;
 pub use call::{
-    guess, guess_from_hits, ComplexCall, Guess, RankVote, Tentative, Thresholds, TopHit, Withheld,
+    guess, guess_from_hits, ComplexCall, Guess, RankVote, SpeciesClose, SpeciesCloseHit, Tentative,
+    Thresholds, TopHit, Withheld, SPECIES_CLOSE_MARGIN,
 };
 pub use fastx::{for_each_record, sketch_fastx, sketch_fastx_stats, SeqStats};
 pub use index::{Explained, GenomeMeta, Hit, IndexBuilder, RefIndex, RANKS};

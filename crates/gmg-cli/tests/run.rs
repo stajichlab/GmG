@@ -1809,7 +1809,7 @@ fn a_second_genus_in_the_input_is_flagged_without_changing_the_call() {
     let recs = run_records(d, &ix, "plain", &inputs, &[]);
     let by = |id: &str| recs.iter().find(|r| r["id"] == id).unwrap();
     for r in &recs {
-        assert_eq!(r["schema_version"], 11);
+        assert_eq!(r["schema_version"], 12);
         // the routing hint agrees with the calls
         assert_eq!(
             r["routing_hint"]["phylum"], r["guess"]["calls"]["phylum"]["taxon"],
@@ -1864,7 +1864,127 @@ fn a_second_genus_in_the_input_is_flagged_without_changing_the_call() {
     assert_eq!(pure[col(&h, "second_explained_fraction")], "");
     let pe: f64 = pure[col(&h, "explained_fraction")].parse().unwrap();
     assert!(pe > 0.99);
-    assert_eq!(pure[col(&h, "schema_version")], "11");
+    assert_eq!(pure[col(&h, "schema_version")], "12");
+}
+
+#[test]
+fn a_close_species_of_the_same_complex_is_flagged_without_changing_the_call() {
+    // issue #290: three pairs of 200 kb genomes. Rhizopus: the second species 0.6% away (ANI gap about 0.006, inside
+    // SPECIES_CLOSE_MARGIN 0.01, and under 0.9 of the shared hashes, so it does not vote). Fusarium (FSSC): 2% away
+    // (gap about 0.015). Aspergillus: 0.6% away, but in no complex.
+    let dir = tempfile::tempdir().unwrap();
+    let d = dir.path();
+    let mut rng = Rng(0x51F15EED5EED5EED);
+    let lineage = [
+        ("rd", "Mucoromycota\tMucoromycetes\tMucorales\tRhizopodaceae\tRhizopus\tRhizopus delemar", 0),
+        ("ra", "Mucoromycota\tMucoromycetes\tMucorales\tRhizopodaceae\tRhizopus\tRhizopus arrhizus", 8),
+        ("fs", "Ascomycota\tSordariomycetes\tHypocreales\tNectriaceae\tFusarium\tFusarium solani", 0),
+        ("ff", "Ascomycota\tSordariomycetes\tHypocreales\tNectriaceae\tFusarium\tFusarium falciforme", 27),
+        ("aa", "Ascomycota\tEurotiomycetes\tEurotiales\tAspergillaceae\tAspergillus\tAspergillus alpha", 0),
+        ("ab", "Ascomycota\tEurotiomycetes\tEurotiales\tAspergillaceae\tAspergillus\tAspergillus beta", 8),
+    ];
+    let refs = d.join("refs");
+    fs::create_dir(&refs).unwrap();
+    let mut meta = String::from("id\ttaxid\tphylum\tclass\torder\tfamily\tgenus\tspecies\n");
+    let mut genomes: Vec<Vec<u8>> = Vec::new();
+    for (i, (id, lin, per_thousand)) in lineage.iter().enumerate() {
+        // a mutated base is redrawn from ACGT, so 8 per thousand changes 0.6% of the bases
+        let g = if *per_thousand == 0 {
+            rng.genome(200_000)
+        } else {
+            rng.mutate(&genomes[i - 1].clone(), *per_thousand)
+        };
+        fs::write(refs.join(format!("{id}.fa")), fasta(id, &g)).unwrap();
+        meta.push_str(&format!("{id}\t{}\t{lin}\n", 100 + i));
+        genomes.push(g);
+    }
+    fs::write(d.join("meta.tsv"), meta).unwrap();
+    let sk = d.join("sk");
+    let mut args = vec!["sketch", "-k", "21", "-s", "10", "-o", sk.to_str().unwrap()];
+    let ref_files: Vec<String> = lineage
+        .iter()
+        .map(|(id, _, _)| refs.join(format!("{id}.fa")).display().to_string())
+        .collect();
+    args.extend(ref_files.iter().map(|s| s.as_str()));
+    ok(&args);
+    let ix = d.join("ix.gmgi");
+    ok(&[
+        "build",
+        "--meta",
+        d.join("meta.tsv").to_str().unwrap(),
+        "--sketches",
+        sk.to_str().unwrap(),
+        "-o",
+        ix.to_str().unwrap(),
+    ]);
+    let cx = d.join("complexes.csv");
+    fs::write(
+        &cx,
+        "species,complex,complex_code,parent_code,collapse,name_source,source_id\n\
+         Rhizopus delemar,Rhizopus arrhizus complex (RAC),RAC,,0,x,x\n\
+         Rhizopus arrhizus,Rhizopus arrhizus complex (RAC),RAC,,0,x,x\n\
+         Fusarium solani,Neocosmospora (formerly Fusarium solani species complex),FSSC,,0,x,x\n\
+         Fusarium falciforme,Neocosmospora (formerly Fusarium solani species complex),FSSC,,0,x,x\n",
+    )
+    .unwrap();
+    let inputs = [
+        ("rhizopus", fasta("q", &genomes[0])),
+        ("fusarium", fasta("q", &genomes[2])),
+        ("aspergillus", fasta("q", &genomes[4])),
+    ];
+    let recs = run_records(
+        d,
+        &ix,
+        "cx",
+        &inputs,
+        &["--species-complexes", cx.to_str().unwrap()],
+    );
+    let by = |id: &str| recs.iter().find(|r| r["id"] == id).unwrap();
+    let flag = "species_close_in_complex".to_string();
+    // Rhizopus: the call stays, the flag and the numbers are there
+    let r = by("rhizopus");
+    assert_eq!(r["guess"]["calls"]["species"]["taxon"], "Rhizopus delemar");
+    assert!(flags_of(r).contains(&flag), "{:?}", r["qc_flags"]);
+    let c = &r["qc"]["species_close"];
+    assert_eq!(c["species"], "Rhizopus delemar");
+    assert_eq!(c["code"], "RAC");
+    assert_eq!(c["other_species"], "Rhizopus arrhizus");
+    assert_eq!(c["other_genome"], "ra");
+    let gap = c["ani_gap"].as_f64().unwrap();
+    assert!(gap > 0.004 && gap < 0.008, "{c}");
+    assert!(
+        (c["other_ani"].as_f64().unwrap() + gap - 1.0).abs() < 2e-4,
+        "{c}"
+    );
+    assert_eq!(c["margin"], 0.01);
+    assert_eq!(c["close"], true);
+    assert_eq!(c["species_called"], true);
+    assert_eq!(c["flagged"], true);
+    // Fusarium: the other species is reported, 0.02 away, and not flagged
+    let r = by("fusarium");
+    assert_eq!(r["guess"]["calls"]["species"]["taxon"], "Fusarium solani");
+    assert!(!flags_of(r).contains(&flag), "{:?}", r["qc_flags"]);
+    let c = &r["qc"]["species_close"];
+    assert_eq!(c["other_species"], "Fusarium falciforme");
+    assert!(c["ani_gap"].as_f64().unwrap() > 0.015, "{c}");
+    assert_eq!(c["flagged"], false);
+    // Aspergillus: no complex, nothing reported
+    let r = by("aspergillus");
+    assert_eq!(r["guess"]["calls"]["species"]["taxon"], "Aspergillus alpha");
+    assert!(!flags_of(r).contains(&flag));
+    assert!(r["qc"]["species_close"].is_null());
+    // results.tsv carries the flag in qc_flags
+    let (h, rows) = read_tsv(&d.join("out_cx").join("results.tsv"));
+    let row = |id: &str| rows.iter().find(|r| r[col(&h, "query_id")] == id).unwrap();
+    assert!(row("rhizopus")[col(&h, "qc_flags")].contains("species_close_in_complex"));
+    assert!(!row("fusarium")[col(&h, "qc_flags")].contains("species_close_in_complex"));
+    assert_eq!(row("rhizopus")[col(&h, "call_species")], "Rhizopus delemar");
+    // without the table nothing is flagged or reported
+    let plain = run_records(d, &ix, "plain", &inputs, &[]);
+    for r in &plain {
+        assert!(!flags_of(r).contains(&flag));
+        assert!(r["qc"]["species_close"].is_null());
+    }
 }
 
 #[test]
