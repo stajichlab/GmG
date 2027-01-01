@@ -8,3 +8,4 @@ fragmented assembly	drop_unless_last	owner 2027-01-01 (#303): doubtful assembly,
 genome length too small	drop_unless_last	owner 2027-01-01 (#303): doubtful assembly, kept (marked) only as the last genome of a species
 genome length too large	drop_unless_last	owner 2027-01-01 (#303): doubtful assembly, kept (marked) only as the last genome of a species
 partial	drop_unless_last	owner 2027-01-01 (#303): doubtful assembly, kept (marked) only as the last genome of a species
+hybrid	drop_no_rescue	owner 2027-01-01 (#303): a hybrid genome does not help GmG classify to one species; always dropped

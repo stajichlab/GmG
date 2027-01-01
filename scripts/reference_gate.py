@@ -24,6 +24,7 @@ Policy actions per atypical warning (owner decisions of 2027-01-01, #303):
   drop_unless_last   doubtful assembly (length too small or too large, fragmented, low quality, misassembled, partial):
                      dropped, except that a species whose genomes would all be gone keeps one of them (fewest warnings, then
                      the first in META), marked.
+  drop_no_rescue     always dropped, never a rescue candidate (hybrid: a hybrid genome does not help classify to one species).
   keep               kept.
 A warning not in the policy is dropped and reported: a new kind of anomaly is not built in silently.
 
@@ -90,7 +91,7 @@ def read_policy(path):
     return pol
 
 
-ACTIONS = ("drop", "drop_unless_last", "keep")
+ACTIONS = ("drop", "drop_no_rescue", "drop_unless_last", "keep")
 
 
 def read_popseq(path):
@@ -128,6 +129,7 @@ def gate(meta, popseq, suppressed, policy, manual, rescued=None):
     excluded = collections.defaultdict(list)
     auto, unknown, missing, vdiff = set(), collections.Counter(), [], []
     st = collections.Counter()
+    no_rescue = set()
     identity, assembly = {}, {}          # id -> warnings, for the atypical genomes of each kind not excluded otherwise
     for gid, _sp, _g in meta:
         acc = base_acc(gid)
@@ -158,7 +160,9 @@ def gate(meta, popseq, suppressed, policy, manual, rescued=None):
                     unknown[w] += 1
                     act = "drop"
                 acts[w] = act
-            hard_ws = [w for w, a in acts.items() if a == "drop"]
+            hard_ws = [w for w, a in acts.items() if a in ("drop", "drop_no_rescue")]
+            if any(a == "drop_no_rescue" for a in acts.values()):
+                no_rescue.add(gid)
             soft_ws = [w for w, a in acts.items() if a == "drop_unless_last"]
             for w, a in acts.items():
                 if a == "keep":
@@ -172,10 +176,11 @@ def gate(meta, popseq, suppressed, policy, manual, rescued=None):
             st["no atypical status from NCBI"] += 1
     # species with no clean genome: any genome not excluded and without a drop / drop_unless_last warning
     clean = collections.Counter(sp for gid, sp, _ in meta if sp and gid not in excluded and gid not in identity and gid not in assembly)
-    candidates = [(gid, sp, g, identity[gid]) for gid, sp, g in meta if gid in identity and sp and clean[sp] == 0]
+    candidates = [(gid, sp, g, identity[gid]) for gid, sp, g in meta
+                  if gid in identity and gid not in no_rescue and sp and clean[sp] == 0]
     marks = {}
     for gid, ws in identity.items():
-        v = rescued.get(gid)
+        v = None if gid in no_rescue else rescued.get(gid)
         if v and v["verdict"] == "keep":
             marks[gid] = f"rescued ({v.get('reason', '')}); atypical: " + "; ".join(ws)
             st["atypical kept: rescued"] += 1

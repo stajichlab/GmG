@@ -73,6 +73,15 @@ def test_committed_policy_is_valid():
     pol = reference_gate.read_policy(ROOT / "data" / "reference_gate_policy.tsv")
     assert pol["contaminated"] == pol["unverified source organism"] == pol["chimeric"] == "drop"
     assert pol["genome length too large"] == pol["partial"] == "drop_unless_last"
+    assert pol["hybrid"] == "drop_no_rescue"
+
+
+def test_hybrid_is_never_a_rescue_candidate_nor_rescued():
+    meta = [("GCA_000000001.1", "A x", "A")]
+    pol = dict(POL, hybrid="drop_no_rescue")
+    resc = {"GCA_000000001.1": {"id": "GCA_000000001.1", "verdict": "keep", "reason": "genus call A"}}
+    g = _g(meta, [("GCA_000000001.1", "true", "hybrid")], pol, resc)
+    assert g["candidates"] == [] and "GCA_000000001.1" in g["excluded"] and not g["marks"]
 
 
 def _g(meta, popseq, policy, rescued=None, suppressed=None):
