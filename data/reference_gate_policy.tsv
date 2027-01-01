@@ -1,10 +1,11 @@
 warning	action	decided
-contaminated	drop	default (b), 2026-12-31: sequence or label not trustworthy; owner to confirm per warning (#303)
-unverified source organism	drop	default (b), 2026-12-31: sequence or label not trustworthy; owner to confirm per warning (#303)
-chimeric	drop	default (b), 2026-12-31: sequence or label not trustworthy; owner to confirm per warning (#303)
-misassembled	drop	default (b), 2026-12-31: sequence or label not trustworthy; owner to confirm per warning (#303)
-low quality sequence	drop	default (b), 2026-12-31: sequence or label not trustworthy; owner to confirm per warning (#303)
-fragmented assembly	drop	default (b), 2026-12-31: sequence or label not trustworthy; owner to confirm per warning (#303)
-genome length too small	drop	default (b), 2026-12-31: sequence or label not trustworthy; owner to confirm per warning (#303)
-genome length too large	drop	default (b), 2026-12-31: sequence or label not trustworthy; owner to confirm per warning (#303)
-partial	keep	default (b), 2026-12-31: kept and listed in the build report; owner to confirm (#303)
+contaminated	drop	owner 2027-01-01 (#303): doubtful identity, dropped even as the last genome of a species; rescue check may keep it
+unverified source organism	drop	owner 2027-01-01 (#303): doubtful identity, dropped even as the last genome of a species; rescue check may keep it
+chimeric	drop	owner 2027-01-01 (#303): doubtful identity, dropped even as the last genome of a species; rescue check may keep it
+misassembled	drop_unless_last	owner 2027-01-01 (#303): doubtful assembly, kept (marked) only as the last genome of a species
+low quality sequence	drop_unless_last	owner 2027-01-01 (#303): doubtful assembly, kept (marked) only as the last genome of a species
+fragmented assembly	drop_unless_last	owner 2027-01-01 (#303): doubtful assembly, kept (marked) only as the last genome of a species
+genome length too small	drop_unless_last	owner 2027-01-01 (#303): doubtful assembly, kept (marked) only as the last genome of a species
+genome length too large	drop_unless_last	owner 2027-01-01 (#303): doubtful assembly, kept (marked) only as the last genome of a species
+partial	drop_unless_last	owner 2027-01-01 (#303): doubtful assembly, kept (marked) only as the last genome of a species
+hybrid	drop_no_rescue	owner 2027-01-01 (#303): a hybrid genome does not help GmG classify to one species; always dropped

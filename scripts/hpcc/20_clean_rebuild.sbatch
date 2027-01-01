@@ -52,7 +52,8 @@ NONFUNGAL=$(python3 -c "import json; print(','.join(json.loads([l.split('\t',1)[
 python3 $REPO/scripts/normalize_taxonomy.py $I/meta.tsv tax meta_fungi_all.tsv --clusters $I/clusters_ani0.95.tsv --report taxonomy_normalization.md --taxdump-label "$TAXV" --curated $LAB
 # Reference gate (#303): PopSeq-suppressed and atypical genomes are out of BOTH indexes (they are not part of the #223
 # comparison); before = gated, after = gated minus the 72. The job stops here if PopSeq's table has no atypical flag.
-reference_gate $W meta_fungi_all.tsv excluded_all.txt --manual $REPO/reports/label_audit/reference_exclusions.txt --out-auto excluded_auto.txt --report reference_gate.md
+reference_gate $W meta_fungi_all.tsv excluded_all.txt --manual $REPO/reports/label_audit/reference_exclusions.txt --out-auto excluded_auto.txt --report reference_gate.md \
+  --out-marks gate_marks.tsv --out-rescue-candidates rescue_candidates.tsv
 python3 $REPO/scripts/reseed_clusters.py meta_fungi_all.tsv meta_fungi_gated.tsv excluded_auto.txt $I/reps.order.txt
 python3 $REPO/scripts/reseed_clusters.py meta_fungi_all.tsv meta_after.tsv.fungi excluded_all.txt $I/reps.order.txt
 python3 $REPO/scripts/normalize_taxonomy.py $REPO/data/decoys/decoys.tsv tax meta_decoys.tsv --taxdump-label "$TAXV"

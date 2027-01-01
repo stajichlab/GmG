@@ -32,8 +32,11 @@ python3 $GMG_REPO/scripts/normalize_taxonomy.py $I/meta.tsv $TD meta_full.tsv --
 # A removed genome can be a cluster centroid (15 of the first 57 were): reseed_clusters.py gives such a cluster a new centroid (the first remaining
 # member in the BFD priority order) so that `cluster` never names a genome that is not in the index (#47, reports/validation/clusters_vs_skani.md).
 # Reference gate (#303): also drop what PopSeq suppresses (untrusted sources) and what NCBI marks atypical with a warning the policy
-# drops (data/reference_gate_policy.tsv). The job stops here if PopSeq's table has no atypical flag. Report: reference_gate.md.
-reference_gate $R meta_full.tsv excluded.txt --manual $GMG_REPO/reports/label_audit/reference_exclusions.txt --report reference_gate.md
+# drops (data/reference_gate_policy.tsv: identity warnings always, assembly warnings unless the last genome of a species)
+# and the rescue verdicts (data/reference_gate_rescue.tsv). Marked genomes: gate_marks.tsv; new rescue candidates (a
+# species newly left with only identity-warning genomes): rescue_candidates.tsv, for scripts/hpcc/24_reference_rescue.sbatch. The job stops here if PopSeq's table has no atypical flag. Report: reference_gate.md.
+reference_gate $R meta_full.tsv excluded.txt --manual $GMG_REPO/reports/label_audit/reference_exclusions.txt --report reference_gate.md \
+  --out-marks gate_marks.tsv --out-rescue-candidates rescue_candidates.tsv
 python3 $GMG_REPO/scripts/reseed_clusters.py meta_full.tsv meta_full.excl.tsv excluded.txt $I/reps.order.txt && mv meta_full.excl.tsv meta_full.tsv
 # non-fungal decoys (#79): data/decoys/decoys.tsv, sketched by 17_decoys.sbatch; same normalization, appended to the table
 python3 $GMG_REPO/scripts/normalize_taxonomy.py $GMG_REPO/data/decoys/decoys.tsv $TD meta_decoys.tsv --taxdump-label "new_taxdump md5 $MD5"

@@ -36,7 +36,8 @@ reference_gate() {
     local asm=${POPSEQ_ASSEMBLIES:-$(popseq_file "$d" catalog/kingdom/fungi_assemblies.csv.gz)}
     local sup=${POPSEQ_SUPPRESSED:-$(popseq_file "$d" catalog/labels/suppressed_assemblies.csv.gz)}
     [ -s "$asm" ] && [ -s "$sup" ] || { echo "reference_gate: PopSeq tables missing" >&2; return 2; }
-    python3 "$GMG_REPO/scripts/reference_gate.py" "$meta" "$asm" "$sup" "$out" --policy "$GMG_REPO/data/reference_gate_policy.tsv" "$@"
+    python3 "$GMG_REPO/scripts/reference_gate.py" "$meta" "$asm" "$sup" "$out" --policy "$GMG_REPO/data/reference_gate_policy.tsv" \
+        --rescued "$GMG_REPO/data/reference_gate_rescue.tsv" "$@"
 }
 # popseq_labels DIR: print the path of PopSeq's assembly_labels.csv.gz, downloading it into DIR unless POPSEQ_LABELS is set
 popseq_labels() {
