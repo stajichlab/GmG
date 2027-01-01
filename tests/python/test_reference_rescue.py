@@ -16,7 +16,10 @@ def _c(w="unverified source organism", g="Aus"):
 def test_verdict_rules():
     assert rr.verdict(_c(), {"call_genus": "Aus", "qc_flags": ""})[0] == "keep"
     v, why, prop = rr.verdict(_c(), {"call_genus": "Cus", "qc_flags": ""})
-    assert v == "drop" and prop == "yes" and "label Aus" in why
+    assert v == "drop" and prop == "suppress" and "label Aus" in why
+    assert rr.verdict(_c(), {"call_genus": "Cus"}, None, {"Aus": "F1", "Cus": "F1"})[2] == "relabel"   # a genus split
+    assert rr.verdict(_c(g=""), {"call_genus": "Cus"}) == ("drop", rr.verdict(_c(g=""), {"call_genus": "Cus"})[1], "")
+    assert "the label has no genus" in rr.verdict(_c(g=""), {"call_genus": "Cus"})[1]
     assert rr.verdict(_c(), {"call_genus": "", "withheld": "genus: ani_below_cutoff"})[0] == "drop"
     assert rr.verdict(_c(), None)[0] == "drop"
     # contaminated: a matching genus is not enough when a mixture is flagged
